@@ -28,11 +28,22 @@ Recognized formats (see .agents/rules/spec-driven-development.md):
   for checked deliveries, ``- TC-01 — PASSOU · ...`` under ``## Resultado``.
 - spec-review.md: when a ``## Matriz por CA`` section exists, it must list
   every current CA unless the report declares ``Escopo: parcial``.
+- verdicts: ``- Veredito: **REPROVADO**`` in qa.md, codereview.md or, on the light
+  path, under ``## Resultado``. The last one in the file is the current one. A
+  rejection cannot coexist with every task marked as done.
+- acceptance: ``- CA-01 — PASSOU · ...`` in the same places; the last state of each
+  CA is the current one.
+- revisions: ``- Revisão: 2`` in prd.md, techspec.md and tasks.md, compared with the
+  revision cited in the header of the documents derived from them.
+- disabled tests (``@Disabled``, ``describe.skip`` ...) and comments are not evidence.
+- ``--results`` reads JUnit XML (Surefire, Gradle or ``vitest --reporter=junit``) and
+  requires a passing test case for each automated verification of a completed task.
 """
 
 import argparse
 import os
 import re
+import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -68,6 +79,21 @@ RESULT_LINE = re.compile(
     rf"^\s*[-*]\s+\**({VERIFICATION})\**\s*(?:—|–|:|-)\s*\**"
     r"(PASSOU|FALHOU|BLOQUEADO|NÃO EXECUTADO|NÃO APLICÁVEL)\b"
 )
+STATUS = r"(PASSOU|FALHOU|BLOQUEADO|NÃO EXECUTADO|NÃO APLICÁVEL)\b"
+ACCEPTANCE_LINE = re.compile(rf"^\s*[-*]\s+(?:Aceite d[eo]\s+)?\**({CA})\**\s*(?:—|–|:|-)\s*\**{STATUS}")
+VERDICT_LINE = re.compile(
+    r"^\s*(?:[-*]\s+)?\**Veredito\b[^—–:]*(?:—|–|:)\s*\**(APROVADO COM RESSALVAS|APROVADO|REPROVADO|BLOQUEADO)\b"
+)
+REVISION_FIELD = re.compile(r"^\s*[-*]\s+Revisão\s*(?:—|–|:|-)\s*\**(\d+)\b", re.I)
+WRONG_IMPLEMENTATION = re.compile(r"implementação incorreta", re.I)
+CELL = re.compile(r"(?<!\\)\|")
+# Strings are matched first so that "//" inside a URL is not read as a comment.
+STRING_OR_COMMENT = re.compile(
+    r'"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|`(?:\\.|[^`\\])*`|//[^\n]*|/\*[\s\S]*?\*/'
+)
+JVM_TARGET = re.compile(r"\bclass\s+(\w+)|\b(?:void|fun)\s+`?([^`(\n]+?)`?\s*\(")
+JVM_DISABLED = re.compile(r"@(?:[\w.]+\.)?(?:Disabled|Ignore)\b")
+JS_DISABLED = re.compile(r"(?:\b(?:describe|it|test|suite)\.(?:skip|todo)|\bx(?:describe|it|test))\s*(?:\.each\s*\([\s\S]*?\)\s*)?\(\s*$")
 FULL_PATH_FILES = ("prd.md", "techspec.md", "tasks.md")
 MATRIX_HEADING = re.compile(r"^#{2,}\s+Matriz por CA\b", re.I)
 
@@ -243,21 +269,104 @@ def component_tests(component):
     return sources if located else None
 
 
+@dataclass(frozen=True)
+class Citation:
+    path: Path
+    disabled: bool
+    kind: str | None = None  # "class" or "method" for JVM sources
+    name: str | None = None
+
+
+def without_comments(text):
+    """Blank comments, keeping offsets and line breaks."""
+    def blank(match):
+        token = match.group(0)
+        return re.sub(r"[^\n]", " ", token) if token.startswith(("//", "/*")) else token
+    return STRING_OR_COMMENT.sub(blank, text)
+
+
+def jvm_citation(path, text, match):
+    """Locate the class or method annotated with the cited ID and whether it is disabled."""
+    closing = text.find('"', match.end())
+    target = JVM_TARGET.search(text, max(closing, match.end()))
+    if target is None:
+        return Citation(path, False)
+    # Annotations may contain braces, so only a line that ends a statement or block counts as a boundary.
+    block_start = max((m.start() for m in re.finditer(r"[;{}][ \t]*$", text[:match.start()], re.M)), default=-1)
+    outer = re.search(r"\bclass\s+\w+", text)
+    disabled = bool(JVM_DISABLED.search(text, block_start + 1, target.start())) or bool(
+        outer and JVM_DISABLED.search(text, 0, outer.start()))
+    kind = "class" if target.group(1) else "method"
+    return Citation(path, disabled, kind, target.group(1) or target.group(2))
+
+
 def test_index(sources):
-    """Map (slug or None, verification ID) to the test sources that cite it."""
+    """Map (slug or None, verification ID) to the citations found in test sources."""
     found = {}
     for path in sources:
-        for match in CITATION.finditer(path.read_text(encoding="utf-8", errors="replace")):
-            paths = found.setdefault((match.group(1), match.group(2)), [])
-            if path not in paths:
-                paths.append(path)
+        text = without_comments(path.read_text(encoding="utf-8", errors="replace"))
+        for match in CITATION.finditer(text):
+            if path.suffix in JVM_SUFFIXES:
+                citation = jvm_citation(path, text, match)
+            else:
+                quote = max(text.rfind(mark, 0, match.start()) for mark in "\"'`")
+                citation = Citation(path, bool(JS_DISABLED.search(text[max(0, quote - 200):max(quote, 0)])))
+            citations = found.setdefault((match.group(1), match.group(2)), [])
+            if citation not in citations:
+                citations.append(citation)
     return found
 
 
-def check_feature(feature, root, test_dirs=None):
+@dataclass(frozen=True)
+class Case:
+    suite: str
+    name: str
+    status: str
+    report: Path
+
+
+def read_results(paths):
+    """Read JUnit XML test cases from files or folders."""
+    cases = []
+    for path in paths:
+        for report in sorted(path.rglob("*.xml")) if path.is_dir() else [path]:
+            try:
+                root = ElementTree.parse(report).getroot()
+            except (ElementTree.ParseError, OSError) as problem:
+                raise SystemExit(f"relatório ilegível: {report}: {problem}")
+            if root.tag not in ("testsuite", "testsuites"):
+                continue
+            for case in root.iter("testcase"):
+                tags = {child.tag for child in case}
+                status = "failed" if tags & {"failure", "error"} else "skipped" if "skipped" in tags else "passed"
+                cases.append(Case(case.get("classname", ""), case.get("name", ""), status, report))
+    return cases
+
+
+def cases_of(key, slug, citations, cases, bare):
+    """Select the cases that carry the ID or that ran the class or method annotated with it."""
+    selected = []
+    for case in cases:
+        owners = {match.groups() for match in CITATION.finditer(f"{case.suite} {case.name}")}
+        if (slug, key) in owners or (bare and (None, key) in owners):
+            selected.append(case)
+            continue
+        classes = case.suite.rsplit(".", 1)[-1].split("$")
+        for citation in citations:
+            if citation.kind == "class" and citation.name in classes:
+                selected.append(case)
+                break
+            if (citation.kind == "method" and citation.path.stem in classes
+                    and re.match(re.escape(citation.name) + r"(?:$|[(\[{ ])", case.name)):
+                selected.append(case)
+                break
+    return selected
+
+
+def check_feature(feature, root, test_dirs=None, cases=None):
     report = Report(feature.relative_to(root).as_posix() if feature.is_relative_to(root) else str(feature))
     if (feature / "spec.md").is_file():
-        check_light(feature, root, test_dirs, report)
+        check_light(feature, root, test_dirs, cases, report)
         return report
     prd_path, spec_path, index_path = feature / "prd.md", feature / "techspec.md", feature / "tasks.md"
     if not prd_path.is_file():
@@ -281,8 +390,10 @@ def check_feature(feature, root, test_dirs=None):
         report.warn("techspec.md", "ausente; rastreabilidade conferida até o PRD")
         return report
     verifications = parse_techspec(spec_path, report)
+    check_wrong_implementations(spec_path, report)
     check_verifications(criteria, verifications, "prd.md", "techspec.md", report)
 
+    check_revisions(feature, report)
     if not index_path.is_file():
         report.warn("tasks.md", "ausente; rastreabilidade conferida até a TechSpec")
         return report
@@ -355,16 +466,26 @@ def check_feature(feature, root, test_dirs=None):
             report.error(f"techspec.md:{line}", f"{key} sem tarefa responsável")
 
     done = {key for key, state in task_states.items() if state == "concluida"}
+    if tasks and len(done) == len(tasks):
+        for name in FULL_PATH_FILES:
+            if state_of(feature / name) == "desatualizado":
+                report.warn(name, "desatualizado com todas as tarefas concluidas; reconcilie antes de encerrar")
+    for name in ("codereview.md", "qa.md"):
+        path = feature / name
+        if path.is_file():
+            outcome = read_outcome(lines_of(path), name)
+            check_verdict(outcome, bool(tasks) and len(done) == len(tasks), report)
+            check_acceptance(outcome, criteria, verifications, verification_tasks, done, report)
     pending_tests = sorted(
         key for key, owners in verification_tasks.items()
         if key.startswith(AUTOMATED) and key in verifications and owners & done
     )
-    check_tests(feature, root, test_dirs, verifications, pending_tests, "techspec.md", report)
+    check_tests(feature, root, test_dirs, cases, verifications, pending_tests, "techspec.md", report)
     check_review(feature / "spec-review.md", criteria, report)
     return report
 
 
-def check_light(feature, root, test_dirs, report):
+def check_light(feature, root, test_dirs, cases, report):
     """Check spec.md: CA -> verification -> delivery -> test and recorded result."""
     path = feature / "spec.md"
     mixed = [name for name in FULL_PATH_FILES if (feature / name).is_file()]
@@ -382,6 +503,7 @@ def check_light(feature, root, test_dirs, report):
     if not criteria:
         report.error("spec.md", "nenhum CA reconhecido; use '- **CA-01** — Dado ...'")
     verifications = parse_techspec(path, report)
+    check_wrong_implementations(path, report)
     check_verifications(criteria, verifications, "spec.md", "spec.md", report)
 
     deliveries, _ = parse_tasks_index(path, report)
@@ -417,10 +539,124 @@ def check_light(feature, root, test_dirs, report):
     for key, (line, _) in verifications.items():
         if key not in owned:
             report.error(f"spec.md:{line}", f"{key} sem entrega responsável")
+    outcome = read_outcome(text[start:end], "spec.md", start)
+    checked = {key for key, delivery in deliveries.items() if delivery["checked"]}
+    owners = {ref: {key for key, delivery in deliveries.items()
+                    if ref in ids(VERIFICATION, text[delivery["line"] - 1])} for ref in verifications}
+    check_verdict(outcome, bool(deliveries) and len(checked) == len(deliveries), report)
+    check_acceptance(outcome, criteria, verifications, owners, checked, report)
 
     pending_tests = sorted(key for key in done if key.startswith(AUTOMATED))
-    check_tests(feature, root, test_dirs, verifications, pending_tests, "spec.md", report)
+    check_tests(feature, root, test_dirs, cases, verifications, pending_tests, "spec.md", report)
     check_review(feature / "spec-review.md", criteria, report)
+
+
+@dataclass
+class Outcome:
+    file: str
+    verdict: tuple | None  # (line, verdict)
+    acceptance: dict  # CA -> (line, state)
+
+
+def read_outcome(lines, name, offset=0):
+    """Read the current verdict and the current state of each CA: the last one recorded wins."""
+    outcome = Outcome(name, None, {})
+    for number, line in enumerate(lines, offset + 1):
+        match = VERDICT_LINE.match(line)
+        if match:
+            outcome.verdict = (number, match.group(1))
+        match = ACCEPTANCE_LINE.match(line)
+        if match:
+            outcome.acceptance[match.group(1)] = (number, match.group(2))
+    return outcome
+
+
+def check_verdict(outcome, all_done, report):
+    if not outcome.verdict or not all_done:
+        return
+    line, verdict = outcome.verdict
+    if verdict == "REPROVADO":
+        report.error(f"{outcome.file}:{line}", "último veredito é REPROVADO, mas não há entrega aberta; "
+                                               "reabra a afetada ou registre o veredito que a revalidou")
+    elif verdict == "BLOQUEADO":
+        report.warn(f"{outcome.file}:{line}", "último veredito é BLOQUEADO com todas as entregas concluídas")
+
+
+def check_acceptance(outcome, criteria, verifications, owners, done, report):
+    """A criterion recorded as failed needs at least one open task among those that verify it."""
+    for key, (line, state) in sorted(outcome.acceptance.items()):
+        where = f"{outcome.file}:{line}"
+        if key not in criteria:
+            report.error(where, f"resultado cita {key}, que não existe na especificação")
+            continue
+        responsible = set().union(*(owners.get(ref, set()) for ref, (_, refs) in verifications.items() if key in refs))
+        if state == "FALHOU" and responsible and responsible <= done:
+            report.error(where, f"{key} está FALHOU, mas {', '.join(sorted(responsible))} está concluída; "
+                                "reabra a entrega ou registre a revalidação")
+
+
+def header_of(path):
+    lines = lines_of(path)
+    return lines[:next((i for i, line in enumerate(lines) if line.startswith("## ")), len(lines))]
+
+
+def state_of(path):
+    return next((m.group(1).lower() for m in map(STATE_FIELD.match, header_of(path)) if m), None)
+
+
+def revision_of(path):
+    return next((int(m.group(1)) for m in map(REVISION_FIELD.match, header_of(path)) if m), None)
+
+
+def cited_revision(header, target):
+    """Read N from '[PRD revisão N](prd.md)', '[PRD N](prd.md)' or '[PRD](prd.md), revisão N'."""
+    match = re.search(rf"\[([^\]]*)\]\({re.escape(target)}\)(?:,?\s*revisão\s+(\d+))?", "\n".join(header), re.I)
+    if not match:
+        return None
+    inside = re.search(r"\b(\d+)\s*$", match.group(1))
+    number = match.group(2) or (inside.group(1) if inside else None)
+    return int(number) if number else None
+
+
+def check_revisions(feature, report):
+    """Compare the revisions cited by derived documents with the current ones."""
+    current = {name: revision_of(feature / name) for name in FULL_PATH_FILES if (feature / name).is_file()}
+    derived = {
+        "blueprint.md": ("prd.md",), "techspec.md": ("prd.md",), "tasks.md": ("prd.md", "techspec.md"),
+        "codereview.md": FULL_PATH_FILES, "qa.md": FULL_PATH_FILES,
+    }
+    for name, origins in derived.items():
+        path = feature / name
+        if not path.is_file():
+            continue
+        header = header_of(path)
+        for origin in origins:
+            cited = cited_revision(header, origin)
+            if cited is None or current.get(origin) in (None, cited):
+                continue
+            message = f"cita {origin} revisão {cited}, mas a vigente é {current[origin]}"
+            if name in ("techspec.md", "tasks.md") and state_of(path) != "desatualizado":
+                report.error(name, message + "; reconcilie ou marque desatualizado")
+            else:
+                report.warn(name, message)
+
+
+def check_wrong_implementations(path, report):
+    """Each row of a verification table names the incorrect implementation it rejects."""
+    column = None
+    for number, line in enumerate(lines_of(path), 1):
+        if not line.lstrip().startswith("|"):
+            column = None
+            continue
+        cells = [cell.strip() for cell in CELL.split(line.strip().strip("|"))]
+        header = next((i for i, cell in enumerate(cells) if WRONG_IMPLEMENTATION.search(cell)), None)
+        if header is not None and not VER_ROW.match(line):
+            column = header
+            continue
+        row = VER_ROW.match(line)
+        if row and column is not None and (len(cells) <= column or not cells[column].strip("-—– ")
+                                          or cells[column].startswith("[")):
+            report.error(f"{path.name}:{number}", f"{row.group(1)} não nomeia a implementação incorreta que reprova")
 
 
 def check_verifications(criteria, verifications, criteria_file, spec_file, report):
@@ -437,7 +673,7 @@ def check_verifications(criteria, verifications, criteria_file, spec_file, repor
                 report.error(f"{spec_file}:{line}", f"{key} referencia {ref}, que não existe em {criteria_file}")
 
 
-def check_tests(feature, root, test_dirs, verifications, pending_tests, spec_file, report):
+def check_tests(feature, root, test_dirs, cases, verifications, pending_tests, spec_file, report):
     sources = tests_in(test_dirs) if test_dirs is not None else component_tests(feature.parent.parent)
     if sources is None:
         if pending_tests:
@@ -453,13 +689,14 @@ def check_tests(feature, root, test_dirs, verifications, pending_tests, spec_fil
     def where(path):
         return path.relative_to(root).as_posix() if path.is_relative_to(root) else str(path)
 
-    cited, unqualified = set(), {}
-    for (owner, key), paths in sorted(found.items(), key=lambda item: (item[0][0] or "", item[0][1])):
+    cited, unqualified = {}, {}
+    for (owner, key), citations in sorted(found.items(), key=lambda item: (item[0][0] or "", item[0][1])):
+        paths = list(dict.fromkeys(citation.path for citation in citations))
         if owner is None and shared:
             for path in paths:
                 unqualified.setdefault(path, []).append(key)
         elif owner in (None, slug):
-            cited.add(key)
+            cited.setdefault(key, []).extend(citations)
             if key not in verifications:
                 report.error(where(paths[0]), f"teste cita {key}, que não existe em {spec_file} desta funcionalidade")
         elif owner not in known:
@@ -471,6 +708,29 @@ def check_tests(feature, root, test_dirs, verifications, pending_tests, spec_fil
         if key not in cited:
             report.error(f"{spec_file}:{verifications[key][0]}",
                          f"{key} pertence a tarefa concluida, mas nenhum teste cita o ID; use '{slug}/{key}'")
+        elif all(citation.disabled for citation in cited[key]):
+            report.error(where(cited[key][0].path), f"{key} só é citado por teste desativado")
+        elif cases is not None:
+            check_result(key, slug, cited[key], cases, not shared, f"{spec_file}:{verifications[key][0]}", report)
+
+
+def check_result(key, slug, citations, cases, bare, where, report):
+    """Require executed, passing cases for a verification of a completed task."""
+    selected = cases_of(key, slug, citations, cases, bare)
+    failed = [case for case in selected if case.status == "failed"]
+    skipped = [case for case in selected if case.status == "skipped"]
+    if not selected:
+        report.error(where, f"{key} não aparece nos relatórios de --results")
+        return
+    if failed:
+        report.error(where, f"{key} falhou no runner: {failed[0].name}")
+    elif len(skipped) == len(selected):
+        report.error(where, f"{key} não foi executado: {len(skipped)} caso(s) ignorado(s) no runner")
+    elif skipped:
+        report.warn(where, f"{key} tem {len(skipped)} de {len(selected)} casos ignorados no runner")
+    executed = min(case.report.stat().st_mtime for case in selected)
+    if any(citation.path.stat().st_mtime > executed for citation in citations):
+        report.warn(where, f"{key}: o teste mudou depois do relatório; execute a suíte de novo")
 
 
 def check_review(path, criteria, report):
@@ -503,7 +763,13 @@ def main(argv=None):
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--tests", type=Path, action="append",
                         help="diretório de testes (repetível); padrão: testes de todos os módulos do componente")
+    parser.add_argument("--results", type=Path, action="append",
+                        help="relatório JUnit XML ou pasta com relatórios (repetível); exige resultado por verificação")
     args = parser.parse_args(argv)
+    missing = [str(path) for path in args.results or [] if not path.exists()]
+    if missing:
+        parser.error(f"relatório inexistente: {', '.join(missing)}")
+    cases = read_results(args.results) if args.results else None
     root = args.root.resolve()
     features = [path.resolve() for path in args.features] or discover(root)
     if not features:
@@ -512,7 +778,7 @@ def main(argv=None):
     tests = [path.resolve() for path in args.tests] if args.tests else None
     total_errors = 0
     for feature in features:
-        report = check_feature(feature, root, tests)
+        report = check_feature(feature, root, tests, cases)
         for error in report.errors:
             print(f"ERRO {report.feature}/{error}")
         for warning in report.warnings:

@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kit:
+    name: Estrutura do kit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python scripts/validate_structure.py
+      - run: python scripts/sync_claude_skills.py --check
+      - run: python -m unittest discover -s scripts/tests -v
+
+  backend:
+    name: API do exemplo
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: example/pom.xml
+      - run: mvn -f example/pom.xml -B -ntp verify
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-backend
+          path: example/target/surefire-reports/*.xml
+
+  frontend:
+    name: Tela do exemplo
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: example/frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: example/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test -- --reporter=default --reporter=junit --outputFile.junit=../target/vitest/junit.xml
+      - run: npm run build
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-frontend
+          path: example/target/vitest/junit.xml
+
+  traceability:
+    name: Rastreabilidade com resultados
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v8
+        with:
+          path: results
+      # O checker compara a data do relatório com a do teste, e o checkout é posterior à execução.
+      - run: find results -type f -exec touch {} +
+      - run: python scripts/check_traceability.py --results results

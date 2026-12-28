@@ -21,7 +21,7 @@ Use estas regras em código Java novo ou alterado. Verifique formatadores, anali
 
 - Prefira cláusulas guarda e retornos antecipados a condicionais profundamente aninhadas.
 - Evite mais de três níveis de decisão. Quando ocorrer, extraia políticas ou operações nomeadas.
-- Prefira até três parâmetros quando os valores formarem um conceito único; nesse caso, use command, request, criteria ou value object.
+- Prefira até três parâmetros. Acima disso, ou quando os valores formarem um conceito, agrupe-os em um command, request, criteria ou value object.
 - Mantenha métodos focados. Trinta linhas são um sinal de revisão, não uma proibição automática.
 - Mantenha classes coesas. Cem linhas são um sinal para revisar responsabilidades, não um limite universal.
 - Evite linhas em branco usadas para esconder múltiplas responsabilidades dentro de um método; extraia blocos com intenção própria.
@@ -41,7 +41,7 @@ public ProcessingResult process(ProcessingCommand command) {
 Exemplo de objeto de parâmetros:
 
 ```java
-public record SearchCriteria(String species, String city, int page, int size) {
+public record SearchCriteria(String category, String city, int page, int size) {
 }
 ```
 

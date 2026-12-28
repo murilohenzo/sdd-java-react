@@ -7,6 +7,7 @@ O [exemplo Spring Boot](example/README.md) acompanha uma API greenfield de reser
 - [Execute o exemplo](#execute-o-exemplo)
 - [Conduza o fluxo SDD](#conduza-o-fluxo-sdd)
 - [Use Elephant-Goldfish](#use-elephant-goldfish)
+- [Verifique a execução](#verifique-a-execução)
 - [Skills sob demanda](#skills-sob-demanda)
 - [Adote o kit em outro projeto](#adote-o-kit-em-outro-projeto)
 - [Valide a entrega](#valide-a-entrega)
@@ -52,7 +53,9 @@ flowchart TD
     Pronto -->|Sim| Implementar["Implementação por tarefa"]
     Implementar --> Review["Review de código"]
     Review -->|Ajuste no código| Implementar
-    Review -->|Aprovado| QA["QA dos critérios de aceite"]
+    Review -->|Aprovado| Depara["De-para independente"]
+    Depara -->|CA divergente| Implementar
+    Depara -->|CA confirmados| QA["QA dos critérios de aceite"]
     QA --> Reconciliar{"PRD, tarefas e evidências reconciliados?"}
     Reconciliar -->|Sim| Aceite(["Entrega validada"])
     Reconciliar -->|Evidência pendente| QA
@@ -63,7 +66,7 @@ flowchart TD
 1. **Defina o comportamento.** Registre o problema, o escopo, os RF/RNF e critérios de aceite observáveis. Crie o blueprint junto ao PRD e revise-o quando a mudança for material. Descreva fronteiras e consumidores, compare ganhos e perdas das alternativas relevantes e avalie um ADR para decisões duradouras. Em greenfield, registre lacunas de implementação e premissas. Em um sistema existente, confirme o fluxo e os contratos nas fontes. [Criar PRD](.agents/skills/criar-prd/SKILL.md) · [Gerar blueprint](.agents/skills/architecture-blueprint-generator/SKILL.md) · [Avaliar arquitetura](.agents/skills/avaliar-arquitetura/SKILL.md)
 2. **Desenhe e planeje.** Transforme requisitos e decisões em componentes, contratos e verificações na TechSpec. Divida a entrega em tarefas com dependências, critérios de conclusão e IDs estáveis. [Criar TechSpec](.agents/skills/criar-techspec/SKILL.md) · [Criar tarefas](.agents/skills/criar-tasks/SKILL.md)
 3. **Verifique a prontidão.** Confira se a especificação permite implementar e testar cada obrigação. Resolva as lacunas que bloqueiam a etapa. Em mudanças de maior impacto, use revisão independente quando solicitada ou autorizada por convenção local. [Validar especificação](.agents/skills/validar-spec/SKILL.md)
-4. **Implemente e confirme o aceite.** Parta de `tasks.md` e siga os critérios e decisões da tarefa, incluindo as restrições transversais. Faça review de código, valide o comportamento em QA e percorra `RF/RNF → CA → verificação → tarefa → evidência`. Ao detectar uma divergência, corrija na fonte e revalide os vínculos afetados. [Executar tarefa](.agents/skills/executar-task/SKILL.md) · [Revisar código](.agents/skills/executar-review/SKILL.md) · [Executar QA](.agents/skills/executar-qa/SKILL.md)
+4. **Implemente e confirme o aceite.** Parta de `tasks.md` e siga os critérios e decisões da tarefa, incluindo as restrições transversais. Faça review de código, confira a execução com um agente que não implementou, valide o comportamento em QA e percorra `RF/RNF → CA → verificação → tarefa → evidência`. Ao detectar uma divergência, corrija na fonte e revalide os vínculos afetados. [Executar tarefa](.agents/skills/executar-task/SKILL.md) · [Revisar código](.agents/skills/executar-review/SKILL.md) · [Verificar de-para](.agents/skills/verificar-depara/SKILL.md) · [Executar QA](.agents/skills/executar-qa/SKILL.md)
 
 Indique ao agente a funcionalidade pelo caminho ou slug e diga até qual etapa ele pode avançar. Por exemplo, “Crie o PRD e o blueprint de reserva de estoque” delimita a descoberta. “Retome a tarefa 2.0 do PRD informado” começa pelo estado da entrega. O contrato SDD define quando cada artefato está `pronto` e o que permite encerrar a funcionalidade. [Contrato SDD](.agents/rules/spec-driven-development.md)
 
@@ -107,6 +110,16 @@ O modo usa a delegação em contexto novo do ambiente. Se ela estiver indisponí
 
 **O que o piloto demonstrou.** O revisor identificou três lacunas materiais e uma ambiguidade no formato da quantidade antes do código. Uma delas era a prova do saldo exato. Confirmar uma reserva final de quatro unidades provava apenas que havia pelo menos quatro. O plano passou a exigir a rejeição de cinco seguida da confirmação de quatro. Ganhos de tempo, retrabalho e tokens ainda precisam de comparação controlada. A revisão posterior do código levou à adoção do perfil hexagonal, hoje verificado no build. [Relatório do piloto](example/tasks/prd-reserva-estoque/spec-review.md) · [Como avaliar](example/README.md#avalie-a-revisão-independente)
 
+## Verifique a execução
+
+O Elephant-Goldfish avalia a especificação antes do código. O de-para avalia o código depois da implementação, com a mesma ideia: quem confere não é quem fez.
+
+- **Da especificação ao código** — para cada CA, o verificador localiza o código, executa o teste e tenta um cenário fora do plano.
+- **Do código à especificação** — cada mudança do diff precisa de um CA, uma decisão ou uma tarefa que a justifique.
+- **Medida** — a assertividade é a parcela dos CA declarados aprovados que o verificador confirmou na primeira passagem.
+
+`scripts/prepare_depara.py` monta uma cópia descartável sem histórico do Git, relatórios nem resultados, para que o verificador não herde as conclusões do autor. O contrato exige a passagem no caminho completo, em mudança full stack e em correção feita após reprovação. [Procedimento](.agents/skills/verificar-depara/SKILL.md) · [Prompt fixo](.agents/skills/verificar-depara/references/verificador-prompt.md) · [Regra](.agents/rules/spec-driven-development.md#verificação-independente-da-execução)
+
 ## Skills sob demanda
 
 ### Por pedido explícito
@@ -128,7 +141,7 @@ Carregue estas skills quando a atividade correspondente fizer parte do pedido ou
 ## Adote o kit em outro projeto
 
 1. Integre o [AGENTS.md](AGENTS.md) às instruções do repositório de destino. Preserve as convenções e instruções dos módulos.
-2. Copie as [regras](.agents/rules/) e [skills](.agents/skills/) que serão usadas, e o [checker de rastreabilidade](scripts/check_traceability.py) se quiser a conferência mecânica. O guia do projeto indica quando carregar cada regra ou skill.
+2. Copie as [regras](.agents/rules/) e [skills](.agents/skills/) que serão usadas, e o [checker de rastreabilidade](scripts/check_traceability.py) se quiser a conferência mecânica. O guia do projeto indica quando carregar cada regra ou skill. Para usar o de-para, copie também `scripts/prepare_depara.py`. No Claude Code, copie `.claude/agents/` e `scripts/sync_claude_skills.py` e execute o script: ele só descobre skills em `.claude/skills/`, e o script cria ali ponteiros para os originais.
 3. Preencha `.agents/project/profile.md` com os módulos, versões, arquitetura, contratos e comandos confirmados no destino. Registre critérios locais de revisão independente se a equipe os adotar. [Modelo de perfil](.agents/project/profile.example.md)
 4. Comece por uma funcionalidade pequena e compare o resultado com o [exemplo](example/README.md) e os [cenários de avaliação](docs/sdd-validation.md).
 
@@ -138,11 +151,12 @@ Com Python 3.10 ou superior, execute na raiz:
 
 ```text
 python scripts/validate_structure.py
+python scripts/sync_claude_skills.py --check
 python scripts/check_traceability.py
 python -m unittest discover -s scripts/tests -v
 ```
 
-O primeiro check cobre metadados das skills e links locais do kit. O segundo percorre cada `tasks/prd-*` e confere a cadeia `RF/RNF → CA → verificação → tarefa → teste`: requisito sem CA, CA sem verificação ou fora do mapa, IDs soltos, dependências ausentes ou cíclicas, checkbox incoerente com o estado, verificação automatizada de tarefa concluída sem teste que cite o ID e matriz por CA incompleta no `spec-review.md`. Os testes citam `<slug>/<ID>`, como `reserva-estoque/TC-01`, para que funcionalidades do mesmo componente não compartilhem evidência por engano. O checker procura testes em todos os módulos do componente que contém `tasks/`: `src/test` em módulos JVM e `*.test.*`, `*.spec.*` ou `__tests__/` em pacotes com `package.json`. Use `--tests <dir>` quando eles estiverem em outro lugar. No caminho leve, confere `CA → verificação → entrega → teste`, o motivo da escolha e um `PASSOU` registrado para cada verificação de entrega marcada. O checker prova que a cadeia está ligada, não que os critérios ou os testes são bons; essa parte cabe ao `validar-spec`. Para verificar a API, rode a suíte Maven do exemplo. Para avaliar o comportamento da LLM, compare achados válidos, falsos positivos, tempo e tokens totais usando os mesmos artefatos de entrada. [Roteiro de avaliação](docs/sdd-validation.md#comparação-entre-versões-do-kit)
+O primeiro check cobre metadados das skills e links locais do kit. O segundo confere se os ponteiros de `.claude/skills/` acompanham os originais. O terceiro percorre cada `tasks/prd-*` e confere a cadeia `RF/RNF → CA → verificação → tarefa → teste`: requisito sem CA, CA sem verificação ou fora do mapa, IDs soltos, dependências ausentes ou cíclicas, checkbox incoerente com o estado, verificação automatizada de tarefa concluída sem teste que cite o ID e matriz por CA incompleta no `spec-review.md`. Os testes citam `<slug>/<ID>`, como `reserva-estoque/TC-01`, para que funcionalidades do mesmo componente não compartilhem evidência por engano. O checker procura testes em todos os módulos do componente que contém `tasks/`: `src/test` em módulos JVM e `*.test.*`, `*.spec.*` ou `__tests__/` em pacotes com `package.json`. Use `--tests <dir>` quando eles estiverem em outro lugar. No caminho leve, confere `CA → verificação → entrega → teste`, o motivo da escolha e um `PASSOU` registrado para cada verificação de entrega marcada. Nos dois caminhos, recusa teste desativado, revisão de origem desatualizada, `REPROVADO` sem entrega aberta e CA em `FALHOU` com a entrega concluída. Com `--results <relatórios>`, exige também que cada verificação tenha passado no runner. O checker prova que a cadeia está ligada, não que os critérios ou os testes são bons; essa parte cabe ao `validar-spec`. Para verificar a API, rode a suíte Maven do exemplo. Para avaliar o comportamento da LLM, compare achados válidos, falsos positivos, tempo e tokens totais usando os mesmos artefatos de entrada. [Roteiro de avaliação](docs/sdd-validation.md#comparação-entre-versões-do-kit)
 
 ## Licença
 

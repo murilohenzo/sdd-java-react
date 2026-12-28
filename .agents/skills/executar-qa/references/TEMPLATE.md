@@ -7,7 +7,9 @@
 
 ## Aceite verificado
 
-Para cada CA:
+- CA-01 — [PASSOU | FALHOU | BLOQUEADO | NÃO EXECUTADO] · [evidência]
+
+Uma linha como a acima por CA, lida pelo checker, e o detalhe:
 
 - Requisito, ID e verificações associadas: [RF/RNF-*, CA-* e casos da TechSpec].
 - Tarefa responsável: [ID do plano].
@@ -16,6 +18,10 @@ Para cada CA:
 - Resultado observado: [evidência concreta].
 - Estado do CA e de cada verificação exigida: [PASSOU | FALHOU | BLOQUEADO | NÃO EXECUTADO].
 - Evidência: [log, resposta, evento, estado persistido ou captura pertinente].
+
+## De-para — [AAAA-MM-DD]
+
+[Somente quando houve verificação independente: veredito, declarado e confirmado por CA, assertividade, falsos aprovados, mudanças fora de escopo, falsos positivos, achados e limitações.]
 
 ## Fechamento da rastreabilidade
 

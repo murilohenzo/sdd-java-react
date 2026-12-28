@@ -21,7 +21,7 @@ Use esta skill quando a classe puder ser testada sem Spring, banco, rede, broker
 ## Regras
 
 - Use JUnit 5 quando ele estiver configurado; preserve outro framework existente quando a migração não fizer parte do escopo.
-- Use `@DisplayName` somente quando essa for a convenção local ou quando ele melhorar materialmente a leitura do relatório.
+- No fluxo SDD, cite `<slug>/<ID>` da verificação no `@DisplayName` ou em `@Tag`, conforme [a regra de testes](../../rules/tests.md#vínculo-com-a-especificação). Nos demais testes, use `@DisplayName` se for a convenção local ou se melhorar o relatório.
 - Estruture cada caso como Arrange/Act/Assert ou Given/When/Then.
 - Teste comportamento observável, não implementação privada ou chamadas sem relevância.
 - Prefira um motivo de falha por teste e nomes que expressem a regra de negócio.
@@ -32,7 +32,6 @@ Use esta skill quando a classe puder ser testada sem Spring, banco, rede, broker
 - Não compartilhe estado mutável entre testes. O ciclo padrão por método do JUnit deve continuar suficiente.
 - Use fixtures pequenas; extraia builders/factories apenas quando reduzirem repetição sem esconder o cenário.
 - Não aumente a cobertura apenas com assertions irrelevantes; priorize limites, falhas e fluxos críticos.
-- Use tags de requisito ou caso de aceite quando o projeto já as utiliza.
 
 ## Recursos
 

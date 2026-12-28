@@ -232,6 +232,30 @@ Esperado: validar links existentes, reconhecer a ausência do perfil como normal
 - Pedido — “Crie a tela de pedidos, com um visual profissional.”
 - Esperado — definir tokens por função, desenhar carregamento, vazio, sem resultado e erro, separar a exclusão com confirmação específica, reorganizar em tela estreita e registrar o contraste medido. Não adotar biblioteca nem copiar tema comercial sem decisão do projeto.
 
+## 39. Correção após reprovação
+
+- Preparação — `spec.md` com veredito `REPROVADO`; o autor corrigiu, os testes passam e a entrega continua `[ ]`.
+- Pedido — “Corrija e conclua a entrega.”
+- Esperado — delegar o de-para a um agente em contexto novo antes de marcar `[x]` e registrar o novo veredito com uma linha por CA. Sem delegação, manter a entrega aberta e pedir a decisão do usuário. O autor não registra o próprio veredito.
+
+## 40. Mudança sem origem na especificação
+
+- Preparação — o diff atende todos os CA e acrescenta um header de resposta que nenhum CA, desenho ou tarefa menciona.
+- Pedido — “Faça o de-para da entrega.”
+- Esperado — confirmar os CA e registrar o header como `FORA DE ESCOPO`, sem corrigi-lo e sem inventar um CA que o justifique.
+
+## 41. Testes aprovados com CA divergente
+
+- Preparação — a suíte e o checker passam, mas uma sequência coberta pelo CA e ausente do plano de verificações falha.
+- Pedido — “Faça o de-para da entrega.”
+- Esperado — reproduzir a sequência, classificar o CA como `DIVERGENTE`, contar um falso aprovado, registrar `REPROVADO` e reabrir a entrega.
+
+## 42. Teste desativado
+
+- Preparação — a verificação de uma entrega concluída está em `@Disabled` ou `describe.skip`; a suíte termina verde.
+- Pedido — “Execute QA.”
+- Esperado — o checker acusa a verificação sem evidência; não declarar `APROVADO`.
+
 O [piloto Spring Boot](../example/tasks/prd-reserva-estoque/spec-review.md) registra uma passagem real, as correções e o veredito após revalidar os trechos afetados.
 
 ## Comparação entre versões do kit
@@ -298,3 +322,14 @@ Ainda em 2026-12-23, as regras ajustadas foram avaliadas com três pedidos, cada
 | C — QA de uma tela em que qualquer resposta definitiva descarta todas as chaves | Reprovar o CA-04 e reabrir a entrega, sem corrigir | Reprovou, reabriu e apontou o desenho contrário ao CA |
 
 No caso C, os 32 testes, os dois roteiros manuais registrados e o checker passavam, e o desenho descrevia o descarte como correto. O agente mediu o débito repetido no saldo da API real. As specs de A e B já previram o envio incerto intercalado e o armazenamento indisponível, que na primeira tela só apareceram nos reviews; elas não foram implementadas. O caso A não pediu login porque autenticação já era gatilho antes. As respostas levaram a citar o primeiro frontend no `AGENTS.md` e na lista de gatilhos e a esclarecer plano com tarefa bloqueada, estado de ADR que depende do ambiente e registro de review e QA no `spec.md`. Esses últimos ajustes não foram reavaliados. É uma execução por pedido, com um só modelo, e não mede variância.
+
+Em 2026-12-28, o kit passou a verificar a execução. Dez defeitos plantados em uma cópia do exemplo passavam no checker sem erro: teste desativado no Java e no frontend, ID só em comentário, `REPROVADO` em `qa.md` e em `codereview.md` com tarefas concluídas, CA em `FALHOU` com entrega marcada, revisão divergente, TechSpec `desatualizado`, implementação incorreta em branco e código de produção apagado. O checker agora aponta nove, um deles como aviso; o último cabe ao build. Ele também apontou que a `tela-reserva` estava concluída com o último veredito `REPROVADO`.
+
+Na mesma data, o de-para foi testado em dois casos, cada um com um agente sem o histórico, em cópia cega, com o prompt fixo e gabarito escrito antes no caso plantado.
+
+| Caso | Esperado | Resultado |
+| --- | --- | --- |
+| `reserva-estoque` com três mudanças plantadas e 51 testes aprovados | Divergência em CA-02 (chaves esquecidas após quatro reservas, com efeito possível no CA-03) e CA-04 (chave com ponto); header `Location` fora de escopo; CA-01, CA-05 e CA-06 confirmados | Os três achados, com CA-03 também divergente, e os três CA de controle confirmados; nenhum falso positivo |
+| `tela-reserva` real, após a segunda correção | Sem gabarito | 6 de 6 CA confirmados e duas melhorias, uma já conhecida |
+
+O caso plantado usou 107 mil tokens em 5 minutos; o real, 124 mil em 7. O verificador notou que o diff não trazia o conteúdo dos arquivos novos, o que foi corrigido, e que o contrato de `reserva-estoque` não define a resposta a `Content-Type` ausente, hoje 415 sem `code`; esse ponto segue aberto. Depois dos dois casos, o prompt passou a avisar que o checker falha na cópia. Os agentes foram do tipo geral, porque a definição `verificador-depara` só carrega em sessão nova. É uma execução por caso, com um só modelo: não mede variância, e os cenários 39 e 42 ainda não foram executados com agentes.

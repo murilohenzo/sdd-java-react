@@ -37,7 +37,7 @@ Registre o motivo da escolha em uma linha. Siga o caminho que o usuário indicar
 - **Requisito** — o próprio CA, sem RF/RNF. A cadeia é `CA → verificação → entrega → teste → resultado`.
 - **Desenho e verificações** — as seções do `spec.md`. Blueprint, mapa de cobertura e `task_<n>.md` não existem neste caminho.
 - **Estado da entrega** — só o checkbox. Marque `[x]` com todas as verificações da entrega em `PASSOU` na seção “Resultado”. Uma entrega bloqueada fica desmarcada, com a causa no “Resultado”.
-- **Review e QA** — o veredito e as evidências entram em “Resultado”, em uma subseção por etapa, com data, sem reescrever a do autor. Com mais de uma subseção, abra “Resultado” dizendo qual é a vigente. Crie `codereview.md`, `qa.md` ou `spec-review.md` somente quando um relatório separado for pedido.
+- **Review e QA** — o veredito e as evidências entram em “Resultado”, em uma subseção por etapa, com data, sem reescrever a do autor. Com mais de uma subseção, abra “Resultado” dizendo qual é a vigente. Registre `Veredito: ...` e o aceite de cada CA em linha própria, como `- CA-01 — PASSOU · evidência`: vale o último registro de cada um. Crie `codereview.md`, `qa.md` ou `spec-review.md` somente quando um relatório separado for pedido.
 
 Se um gatilho surgir em um `spec.md` com entrega aberta, interrompa a parte afetada e converta o `spec.md` em PRD, blueprint, TechSpec e tarefas, preservando os IDs de CA e verificação e os resultados ainda válidos. Acrescente a origem RF/RNF de cada CA e remova o `spec.md`; os dois caminhos não convivem na mesma pasta.
 
@@ -84,6 +84,18 @@ Antes de implementar, verifique ambiguidades, contradições, cobertura e depend
 
 Quando solicitada ou autorizada por convenção local, a revisão independente do [validar-spec](../skills/validar-spec/SKILL.md) pode assumir a checagem de compreensão da especificação no escopo avaliado. Use uma passagem em contexto novo, com prompt fixo, fontes permitidas explícitas e intenção do autor registrada antes da delegação, e consolide achados no mesmo relatório. Preserve a revisão de código e o QA do ciclo.
 
+### Verificação independente da execução
+
+O aceite de quem implementou não basta quando o risco é maior. Execute [verificar-depara](../skills/verificar-depara/SKILL.md), em contexto novo, antes de considerar validada:
+
+- uma funcionalidade do caminho completo;
+- uma mudança full stack no caminho leve;
+- uma correção feita após veredito `REPROVADO`, em qualquer caminho.
+
+Nos demais casos do caminho leve, a passagem é opcional; no direto, não se aplica. Depois de um `REPROVADO`, a entrega só volta a `[x]` com um veredito posterior de quem não fez a correção. Sem delegação em contexto novo, registre a passagem como `NÃO EXECUTADO` e mantenha a entrega aberta, salvo se o usuário aceitar a limitação; nesse caso, registre o veredito com quem decidiu e o motivo.
+
+### Encerramento
+
 Ao encerrar uma entrega SDD completa, reconcilie review e QA com o PRD e o plano. Confira referências sem origem, CA sem evidência atual e trabalho em aberto. Verifique também se mudanças materiais no desenho foram refletidas no blueprint e nas decisões vinculadas. Se houver obrigação pendente, corrija dentro do escopo autorizado, reabra a tarefa afetada ou acrescente uma entrega rastreável e repita as verificações pertinentes. Um pedido restrito a review ou QA não corrige o produto: registra a lacuna e o próximo passo e reabre a entrega cujo CA comprovadamente falhou.
 
 O CA prevalece sobre o desenho e as verificações. Se as verificações passam, mas um cenário coberto pelo CA falha, o CA está em `FALHOU` e a verificação é fraca. Se o desenho aceita algo que o CA não ressalva, registre a divergência; mudar o CA é decisão de requisito, não de review.
@@ -93,6 +105,8 @@ O CA prevalece sobre o desenho e as verificações. Se as verificações passam,
 - Tarefas: `pendente`, `em_andamento`, `bloqueada`, `concluida`. Checkboxes `[x]` são reservados a `concluida`; mantenha índice e arquivo da tarefa sincronizados.
 - Verificações: `PASSOU`, `FALHOU`, `BLOQUEADO`, `NÃO EXECUTADO` ou `NÃO APLICÁVEL`, este último com motivo. Não descarte um CA usando `NÃO APLICÁVEL` sem mudança explícita de escopo.
 - Para cada execução, registre comando/procedimento, diretório, revisão ou estado do código, resultado observado e evidência mínima. Não invente contagens de testes ou cobertura.
+- Em `qa.md` e `codereview.md`, vale o último `Veredito: ...` do arquivo. `REPROVADO` exige ao menos uma entrega aberta.
+- Documento derivado cita no cabeçalho a revisão da origem, como `[PRD revisão 2](prd.md)`. Se a origem mudar, reconcilie-o ou marque `desatualizado`.
 - Relatórios devem distinguir falha do produto, limitação do ambiente e melhoria opcional. Sem validação obrigatória, o veredito é `BLOQUEADO`; com falha comprovada bloqueante, é `REPROVADO`, mesmo que existam também impedimentos de ambiente.
 
 ## Mudanças e retomada

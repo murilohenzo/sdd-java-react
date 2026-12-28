@@ -50,7 +50,7 @@ Premissas: larguras de 360 px e 1280 px, porque o projeto não define outras; pr
 
 ## Resultado
 
-O resultado vigente está em “Segunda correção”, no fim desta seção. Os registros anteriores mostram o que os dois reviews encontraram.
+O resultado vigente está em “De-para”, no fim desta seção, sobre o código da “Segunda correção”. Os registros anteriores mostram o que os dois reviews encontraram.
 
 ### Implementação — 2026-12-23
 
@@ -161,3 +161,21 @@ Mesmo ambiente. Em `example/frontend/`, `npm ci`, `npm run lint`, `npm run typec
 - MAN-03 — PASSOU · as duas partes fecharam o saldo exato, sem débito repetido. A cota foi enchida de verdade; o acesso negado foi simulado na página com `SecurityError`.
 
 Esta correção foi verificada por quem a fez. Não verificado: bloqueio de armazenamento pelas configurações do navegador, leitor de tela, outros navegadores, aparelho físico e outras versões do Node.
+
+### De-para — 2026-12-28
+
+Veredito: **APROVADO COM RESSALVAS**. Verificação independente do código da segunda correção (`33c0201`, sem mudanças em `frontend/` desde então), em cópia sem histórico do Git, relatórios nem esta seção. Os 34 testes do frontend e os 51 da API passaram; MAN-01, MAN-02 e MAN-03 foram refeitos em Edge sem janela, com a API real.
+
+- CA-01 — PASSOU · TC-01 e MAN-01; `0002` confirma 2 unidades e confirmar após uma recusa remove o alerta.
+- CA-02 — PASSOU · TC-02; as quatro recusas em sequência, três delas simuladas na rede, mantêm o texto digitado.
+- CA-03 — PASSOU · TC-03; treze entradas fora do plano, como `+5`, `５` e `1_0`, foram recusadas sem requisição.
+- CA-04 — PASSOU · TC-04, MAN-01 e MAN-03; também com o corpo interrompido no meio, duas pendências com recarga e o envio original chegando depois do reenvio, sem débito repetido.
+- CA-05 — PASSOU · TC-05; Enter repetido, clique e duplo clique geraram uma requisição.
+- CA-06 — PASSOU · MAN-02, em onze estados por largura.
+
+Assertividade: 6 de 6 CA declarados aprovados. Falsos aprovados: 0. Fora de escopo: 0. Falsos positivos: 0. O verificador usou 124 mil tokens em 7 minutos.
+
+- **DP-01 — melhoria** (CA-04) — `frontend/src/api/reservations.ts:28-39,59-68`: a tela não confere o par status e código nem o limite da quantidade. Um 500 com `INSUFFICIENT_STOCK` aparece como recusa e descarta a chave; um 201 com `quantity: 99999999999` aparece como confirmação. A API atual não emite essas respostas, e a spec não diz se elas são “corpo fora do contrato”.
+- **DP-02 — melhoria** — é o M2 do primeiro review, ainda aberto: com o campo inválido, o resultado anterior continua na tela.
+
+Não verificado: leitor de tela, zoom de texto, aba duplicada, outros navegadores e aparelho físico.
