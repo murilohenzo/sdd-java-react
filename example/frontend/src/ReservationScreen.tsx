@@ -9,7 +9,7 @@ export function ReservationScreen() {
   const [quantityText, setQuantityText] = useState('');
   const [isQuantityInvalid, setIsQuantityInvalid] = useState(false);
   const quantityInput = useRef<HTMLInputElement>(null);
-  const { state, reserve } = useReservation(SKU);
+  const { state, reserve, discardKnownOutcome } = useReservation(SKU);
   const isSending = state.status === 'sending';
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>): Promise<void> {
@@ -23,6 +23,11 @@ export function ReservationScreen() {
     setIsQuantityInvalid(quantity === undefined);
 
     if (quantity === undefined) {
+      // The confirmation empties the field, so a double click lands here: keep the reservation code visible.
+      const isRepeatedSubmit = state.status === 'confirmed' && quantityText === '';
+      if (!isRepeatedSubmit) {
+        discardKnownOutcome();
+      }
       quantityInput.current?.focus();
       return;
     }

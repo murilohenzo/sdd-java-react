@@ -312,3 +312,74 @@ describe('tela-reserva/TC-05 — CA-05: envio em andamento', () => {
     expect(screen.getByRole('button', { name: 'Reservar' })).toHaveAttribute('aria-disabled', 'false');
   });
 });
+
+describe('limpar-resultado-anterior/TC-01 — CA-01: resultado conhecido', () => {
+  it.each<[string, () => Response, RegExp]>([
+    ['confirmação', () => confirmation(3), /Reserva confirmada/],
+    ['recusa', () => rejection(409, 'INSUFFICIENT_STOCK'), /recusada/],
+  ])('%s: some ao enviar uma quantidade inválida e não volta ao corrigir', async (_scenario, answer, outcome) => {
+    fetchMock.mockResolvedValue(answer());
+    await submit('3');
+    await screen.findByText(outcome);
+
+    await submit('0');
+
+    expect(screen.queryByText(outcome)).not.toBeInTheDocument();
+    expect(quantityField()).toHaveAccessibleDescription(/número inteiro/);
+
+    await userEvent.clear(quantityField());
+    await userEvent.type(quantityField(), '2');
+
+    expect(quantityField()).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.queryByText(outcome)).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+});
+
+describe('limpar-resultado-anterior/TC-02 — CA-02: resultado desconhecido', () => {
+  it('mantém o aviso junto do erro do campo e repete a chave no reenvio', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce(confirmation(3, 200));
+    await submit('3');
+    await screen.findByRole('alert');
+
+    await submit('0');
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/Não foi possível saber se a reserva de 3 unidades/);
+    expect(quantityField()).toHaveAccessibleDescription(/número inteiro/);
+
+    await submit('3');
+    await screen.findByText(/já estava confirmada/);
+
+    const [uncertain, resent] = sentKeys();
+    expect(resent).toBe(uncertain);
+  });
+});
+
+describe('limpar-resultado-anterior/TC-03 — CA-03: envio repetido depois da confirmação', () => {
+  it('mantém a confirmação quando o campo está vazio e a descarta quando outra quantidade é inválida', async () => {
+    fetchMock.mockResolvedValue(confirmation(3));
+    await submit('3');
+    await screen.findByText(/Reserva confirmada/);
+
+    // The confirmation empties the field, so the second click of a double click submits an empty quantity.
+    await userEvent.click(screen.getByRole('button', { name: 'Reservar' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent(RESERVATION_ID);
+    expect(quantityField()).toHaveAccessibleDescription(/número inteiro/);
+    expect(fetchMock).toHaveBeenCalledOnce();
+
+    await submit('0');
+
+    expect(screen.queryByText(/Reserva confirmada/)).not.toBeInTheDocument();
+  });
+
+  it('descarta a recusa mesmo com o campo vazio', async () => {
+    fetchMock.mockResolvedValue(rejection(409, 'INSUFFICIENT_STOCK'));
+    await submit('3');
+    await screen.findByText(/recusada/);
+
+    await submit('');
+
+    expect(screen.queryByText(/recusada/)).not.toBeInTheDocument();
+  });
+});

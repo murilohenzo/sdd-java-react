@@ -12,6 +12,7 @@ export type ReservationState =
 type UseReservation = {
   state: ReservationState;
   reserve: (quantity: number) => Promise<ReservationState>;
+  discardKnownOutcome: () => void;
 };
 
 export function useReservation(sku: string): UseReservation {
@@ -38,5 +39,10 @@ export function useReservation(sku: string): UseReservation {
     return outcome;
   }
 
-  return { state, reserve };
+  /** Keeps an unknown outcome: its warning tells how to resend without reserving twice. */
+  function discardKnownOutcome(): void {
+    setState((current) => (current.status === 'unknown' ? current : { status: 'idle' }));
+  }
+
+  return { state, reserve, discardKnownOutcome };
 }

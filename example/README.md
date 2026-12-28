@@ -61,6 +61,8 @@ Como exemplo de rastreabilidade, o `CA-05` exige que duas reservas concorrentes 
 
 A API registra em log o código de cada rejeição. A mudança fica só no adaptador HTTP, então coube em um único arquivo: critérios, desenho, verificações, entrega e resultado. Compare o volume com o percurso acima, lembrando que as duas mudanças têm tamanhos diferentes. [Spec](tasks/prd-log-rejeicoes/spec.md) · [Testes](src/test/java/br/example/reservation/adapters/inbound/http/ReservationRejectionLogTest.java)
 
+Para ver uma mudança pequena sobre uma entrega já concluída, siga a tela que deixa de mostrar a confirmação ou a recusa anterior quando a quantidade é inválida, com duas exceções: o aviso de resultado desconhecido e o envio repetido logo após uma confirmação. A segunda exceção nasceu do de-para, que encontrou o clique duplo apagando a confirmação. A spec nova cita a origem, os critérios antigos continuam valendo e “Resultado” separa o que o autor verificou do que o de-para confirmou. A `tela-reserva` mostra o caso mais longo: duas reprovações resumidas em “Histórico”. [Spec](tasks/prd-limpar-resultado-anterior/spec.md) · [Tela de origem](tasks/prd-tela-reserva/spec.md)
+
 ## Avalie a revisão independente
 
 Em uma sessão com delegação em contexto novo, faça este pedido ao agente:
