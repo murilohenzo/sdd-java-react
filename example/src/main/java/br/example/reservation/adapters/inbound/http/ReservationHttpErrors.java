@@ -3,7 +3,9 @@ package br.example.reservation.adapters.inbound.http;
 import br.example.reservation.core.domain.ReservationRejected;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -29,10 +31,15 @@ class ReservationHttpErrors {
     }
 
     private static ResponseEntity<ApiError> reject(HttpStatus status, String code) {
-        LOG.warn("Reservation rejected: {}", code);
-        return ResponseEntity.status(status).body(new ApiError(code));
+        return reject(status, HttpHeaders.EMPTY, code);
     }
 
-    private record ApiError(String code) {
+    static ResponseEntity<ApiError> reject(HttpStatus status, HttpHeaders headers, String code) {
+        LOG.warn("Reservation rejected: {}", code);
+        // Without an explicit type, an Accept header that excludes JSON discards the body and logs request data.
+        return ResponseEntity.status(status).headers(headers).contentType(MediaType.APPLICATION_JSON).body(new ApiError(code));
+    }
+
+    record ApiError(String code) {
     }
 }

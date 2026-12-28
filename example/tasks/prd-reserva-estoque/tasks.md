@@ -1,9 +1,9 @@
 # Tarefas — Reserva de estoque
 
 - Estado — pronto.
-- Revisão — 3.
-- Atualizado em — 2026-11-20.
-- Origem — [PRD revisão 2](prd.md) e [TechSpec revisão 3](techspec.md).
+- Revisão — 4.
+- Atualizado em — 2026-12-28.
+- Origem — [PRD revisão 2](prd.md) e [TechSpec revisão 4](techspec.md), que corrige a resposta da entrega 1.0 com `Accept` sem JSON.
 
 ## Entregas
 
@@ -13,9 +13,9 @@
 
 ## Mapa de cobertura
 
-- RF-01 → CA-01 → TC-01 / TU-01 → 1.0.
-- RF-02 → CA-02 / CA-03 → TC-01 / TU-01 → 1.0.
-- RF-03 → CA-04 → TC-02 / TC-03 / TC-04 / TU-02 → 1.0.
+- RF-01 → CA-01 → TC-01 / TC-05 / TU-01 → 1.0.
+- RF-02 → CA-02 / CA-03 → TC-01 / TC-05 / TU-01 → 1.0.
+- RF-03 → CA-04 → TC-02 / TC-03 / TC-04 / TC-05 / TU-02 → 1.0.
 - RNF-01 → CA-05 → TU-04 / TU-05 → 2.0.
 - RNF-02 → CA-06 → MAN-01 → 1.0.
 

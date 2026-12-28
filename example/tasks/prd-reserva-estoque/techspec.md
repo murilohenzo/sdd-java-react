@@ -1,8 +1,8 @@
 # TechSpec — Reserva de estoque
 
 - Estado — pronto.
-- Revisão — 3.
-- Atualizado em — 2026-11-20.
+- Revisão — 4.
+- Atualizado em — 2026-12-28.
 - Origem — [PRD revisão 2](prd.md), [blueprint](blueprint.md), [ADR 0001](../../docs/architecture/adr/0001-consistencia-em-memoria.md) e [ADR 0002](../../docs/architecture/adr/0002-ports-and-adapters.md).
 
 ## Contexto e componentes
@@ -26,6 +26,9 @@ O componente começou greenfield e usa Java 21, Spring Boot 3.5.10, Maven e Spri
 | SKU válido desconhecido | 404 | `code: SKU_NOT_FOUND` |
 | Quantidade superior ao saldo | 409 | `code: INSUFFICIENT_STOCK` |
 | Chave ausente/inválida ou corpo JSON inválido | 400 | `code: INVALID_REQUEST` |
+| `Content-Type` ausente ou não aceito | 415 | `code: UNSUPPORTED_MEDIA_TYPE` |
+
+Todas essas respostas são JSON, qualquer que seja o header `Accept`.
 
 ## Consistência
 
@@ -38,9 +41,10 @@ Os casos automatizados são executáveis via `mvn -B -ntp verify` em `example/`.
 | ID | CA | Cenário e resultado esperado |
 | --- | --- | --- |
 | TC-01 | CA-01, CA-02, CA-03 | Conferir 201 e corpo, 200 com corpo idêntico, 409 `KEY_REUSED` nos conflitos de SKU e quantidade e um novo replay do corpo original. Provar saldo exato verificando rejeição de cinco e confirmação de quatro. |
-| TC-02 | CA-04 | Em casos independentes, conferir 400 `INVALID_REQUEST` e nenhuma chamada ao serviço para header ausente/inválido, SKU inválido, quantidade ausente/nula/inválida, formato de número vedado e JSON malformado. |
+| TC-02 | CA-04 | Em casos independentes, conferir 400 `INVALID_REQUEST` e nenhuma chamada ao serviço para header ausente/inválido, SKU inválido, chave acima de 64 e SKU acima de 40 caracteres, quantidade ausente/nula/inválida, formato de número vedado e JSON malformado. |
 | TC-03 | CA-04 | SKU válido desconhecido produz 404 `SKU_NOT_FOUND`. |
 | TC-04 | CA-04 | Quantidade acima do saldo produz 409 `INSUFFICIENT_STOCK`. |
+| TC-05 | CA-01, CA-02, CA-04 | Com `Accept` que exclui JSON, no slice MVC, primeira confirmação, replay e entrada inválida mantêm status e corpo em JSON. |
 | TU-01 | CA-01, CA-02, CA-03 | Isolar primeira confirmação, replay, conflito de SKU e conflito de quantidade. Em cada cenário provar que restam exatamente quatro unidades e que a reserva original continua recuperável quando houver conflito. |
 | TU-02 | CA-04 | Em fixtures independentes, rejeitar item desconhecido ou excesso. Reutilizar a própria chave para reservar as dez unidades originais. |
 | TU-04 | CA-05 | Disputar seis unidades com chaves distintas e observar uma confirmação, rejeição por saldo e quatro unidades restantes. |
@@ -60,3 +64,7 @@ Aprovada a correção documental de EG-01 a EG-04 conforme o [relatório](spec-r
 ## Alteração da revisão 3
 
 Adotado o perfil hexagonal após revisão do código e das responsabilidades. Os CA continuam na revisão 2 do PRD. A tarefa 3.0 valida a direção das dependências e reexecuta o aceite do contrato HTTP, consistência e reinício.
+
+## Alteração da revisão 4
+
+O contrato ganhou a resposta 415 com `code`, especificada e verificada em [codigo-midia-nao-suportada](../prd-codigo-midia-nao-suportada/prd.md). A mesma revisão fixa o formato das respostas em JSON. Antes, um `Accept` que exclui JSON fazia a API debitar o estoque e responder 406 sem o identificador, ou rejeitar sem o `code`, contra CA-01, CA-02 e CA-04. TC-05 cobre a correção, e TC-02 ganhou os limites de tamanho da chave e do SKU. Os CA não mudaram.

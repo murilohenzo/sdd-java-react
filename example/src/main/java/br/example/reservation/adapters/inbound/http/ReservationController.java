@@ -32,6 +32,7 @@ class ReservationController {
         HttpStatus status = confirmation.replay() ? HttpStatus.OK : HttpStatus.CREATED;
         Reservation reservation = confirmation.reservation();
         return ResponseEntity.status(status)
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(new ReservationResponse(reservation.id(), reservation.sku(), reservation.quantity()));
     }
 

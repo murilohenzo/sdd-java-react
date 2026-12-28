@@ -1,8 +1,8 @@
 # QA — Reserva de estoque
 
-- Data — 2026-11-20.
+- Data — 2026-11-20, com revalidação em 2026-12-28.
 - Base — implementação da tarefa 3.0 em `example/`, Java 21.0.12, Maven 3.9.16 e Spring Boot 3.5.10.
-- Referências — [PRD 2](prd.md), [TechSpec 3](techspec.md), [plano 3](tasks.md), [ADR 0001](../../docs/architecture/adr/0001-consistencia-em-memoria.md) e [ADR 0002](../../docs/architecture/adr/0002-ports-and-adapters.md).
+- Referências — [PRD 2](prd.md), [TechSpec 4](techspec.md), [plano 4](tasks.md), [ADR 0001](../../docs/architecture/adr/0001-consistencia-em-memoria.md) e [ADR 0002](../../docs/architecture/adr/0002-ports-and-adapters.md).
 - Veredito — **APROVADO**.
 
 ## Aceite verificado
@@ -45,3 +45,15 @@ Mudança avaliada — os testes passaram a citar os IDs das verificações em `@
 Na mesma data, os testes passaram a citar `reserva-estoque/<ID>`, para não servirem de evidência a outra funcionalidade do módulo. Só os nomes de exibição mudaram; `mvn -B -ntp verify` com Java 21.0.12 repetiu `BUILD SUCCESS` com 34 testes, e o checker manteve zero erros e um aviso.
 
 O veredito **APROVADO** se mantém para o PRD 2 e a TechSpec 3.
+
+## Revalidação de 2026-12-28
+
+Mudança avaliada — a TechSpec 4 acrescenta a resposta 415, entregue em [codigo-midia-nao-suportada](../prd-codigo-midia-nao-suportada/prd.md), e fixa JSON em todas as respostas. Os CA deste PRD não mudaram.
+
+Defeito encontrado e corrigido — com `Accept` que exclui JSON, a API debitava o estoque e respondia 406 sem o identificador, ou rejeitava sem o `code`, contra CA-01, CA-02 e CA-04. As validações anteriores não variavam esse header. TC-05 falhava antes da correção e passa agora.
+
+- `mvn -o -f example/pom.xml -B -ntp verify` na raiz, Java 21.0.12 — **PASSOU** · `BUILD SUCCESS`, 77 testes, zero falhas ou skips, incluindo TC-01 a TC-05, TU-01, TU-02, TU-04, TU-05 e ARQ-01.
+- MAN-01 — **PASSOU** · com o JAR empacotado, os PIDs 22204 e 18052 escutaram só em `127.0.0.1`. Cada um retornou 201/200/409, com ids diferentes: `89dc36b2-d2a9-4948-b7b3-ed2a89f0a7b8` e `5e0d522f-b77c-409d-bbd0-560002158354`. Os dois foram encerrados. SHA-256 do JAR — `8563be04a7f56066fc2d1ed616aa1cad129f8b374e74abbddb111cde50fe1896`.
+- De-para, por outro agente em contexto novo — CA-01 a CA-04 **confirmados** depois da correção, sem achado bloqueador. CA-05 e CA-06 ficaram fora dessa passagem e se apoiam nos testes e no MAN-01 acima.
+
+Veredito — **APROVADO** para o PRD 2 e a TechSpec 4.
