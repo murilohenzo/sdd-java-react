@@ -15,7 +15,7 @@ Para trabalho orientado por especificação, leia [spec-driven-development.md](.
 
 Escolha o caminho pelo contrato SDD: correção direta, caminho leve com um único `spec.md` ou caminho completo. Use o completo quando a mudança quebra contrato público, altera dados persistidos, concorrência ou segurança, envolve mais de um módulo, cria o primeiro frontend ou outro módulo ou exige ADR; o contrato define quando uma mudança aditiva de backend e frontend, ou um piloto local, cabe no leve. Se o usuário pedir outro caminho nesses casos, aponte a consequência e aguarde a decisão antes de começar.
 
-Em uma entrega SDD completa, siga PRD com blueprint da funcionalidade → TechSpec → tarefas → checagem de consistência → implementação → review → QA → reconciliação com o PRD. Se encontrar uma lacuna, atualize a fonte correta, retome o trabalho afetado e revalide.
+Em uma entrega SDD completa, siga PRD com blueprint da funcionalidade → TechSpec → tarefas → checagem de consistência → implementação → review → de-para independente → QA → reconciliação com o PRD. Se encontrar uma lacuna, atualize a fonte correta, retome o trabalho afetado e revalide.
 
 - Escolha do caminho e mudança localizada em um `spec.md`: [criar-spec](.agents/skills/criar-spec/SKILL.md).
 - Problema, escopo, critérios de aceitação e contexto arquitetural: [criar-prd](.agents/skills/criar-prd/SKILL.md).
@@ -25,6 +25,7 @@ Em uma entrega SDD completa, siga PRD com blueprint da funcionalidade → TechSp
 - Ambiguidades, lacunas e rastreabilidade: [validar-spec](.agents/skills/validar-spec/SKILL.md). A parte mecânica da rastreabilidade é conferida por `scripts/check_traceability.py`, quando disponível.
 - Implementar ou continuar uma tarefa: [executar-task](.agents/skills/executar-task/SKILL.md).
 - Revisar conformidade do código: [executar-review](.agents/skills/executar-review/SKILL.md).
+- Conferir a execução em contexto novo, por CA e por mudança do diff: [verificar-depara](.agents/skills/verificar-depara/SKILL.md). O contrato define quando é exigida.
 - Validar comportamento e critérios de aceitação: [executar-qa](.agents/skills/executar-qa/SKILL.md).
 - Preparar mensagem ou criar commit quando solicitado: [criar-commit](.agents/skills/criar-commit/SKILL.md), reutilizando o contexto da entrega.
 

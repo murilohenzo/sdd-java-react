@@ -15,11 +15,11 @@ No fluxo SDD, use `techspec.md`, `tasks.md` e os CA relevantes do `prd.md`. No c
 
 1. Confirme a base do diff e preserve alterações preexistentes. Leia regras e skills pertinentes aos arquivos revisados; não carregue todas as regras por rotina.
 2. Procure problemas verificáveis de correção, regressão, segurança e contratos. Confronte as dependências reais (imports, anotações e composição) com o perfil adotado, as fronteiras do blueprint e os ADRs. Para responsabilidade única (SRP), identifique quais mudanças obrigariam cada classe a mudar, como contrato HTTP, regra de negócio ou armazenamento. Cite o acoplamento observado e sua consequência. Diferencie defeito, divergência de especificação e preferência opcional.
-3. Confira tarefas marcadas completas contra implementação, testes e evidências. Relacione cada achado a arquivo/linha, cenário, impacto e regra/CA/decisão pertinente.
+3. Confira tarefas marcadas completas contra implementação, testes e evidências. Percorra também o caminho inverso: cada mudança observável do diff precisa de um CA, uma decisão de desenho ou uma tarefa que a justifique; sem origem, registre como fora de escopo. Relacione cada achado a arquivo/linha, cenário, impacto e regra/CA/decisão pertinente.
 4. Execute checks obrigatórios e testes relevantes usando o projeto. Evidências anteriores só valem se ainda corresponderem ao código/configuração revisados.
 5. Se o pedido incluir correções, corrija dentro do escopo e revalide os caminhos afetados. Pedido restrito a revisão produz achados. Mudança material de escopo ou requisito segue a regra SDD.
 6. Salve `codereview.md` na pasta da funcionalidade; no caminho leve, registre em “Resultado” do `spec.md`; numa revisão avulsa, use o destino pedido ou entregue o relatório na resposta.
-7. Defina veredito: `APROVADO` se checks e aderência exigidos passaram; `APROVADO COM RESSALVAS` somente para melhorias não bloqueantes com checks aprovados; `REPROVADO` para defeito bloqueante confirmado; `BLOQUEADO` se faltar evidência obrigatória sem defeito bloqueante já comprovado.
+7. Defina veredito: `APROVADO` se checks e aderência exigidos passaram; `APROVADO COM RESSALVAS` somente para melhorias não bloqueantes com checks aprovados; `REPROVADO` para defeito bloqueante confirmado; `BLOQUEADO` se faltar evidência obrigatória sem defeito bloqueante já comprovado. Em `REPROVADO`, reabra a entrega afetada, mesmo em pedido só de revisão.
 8. Encerre recursos próprios conforme a regra de execução.
 
 ## Saída e conclusão

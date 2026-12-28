@@ -33,11 +33,11 @@ Não transforme todo teste em SpringBootTest: contexto lento e mocks excessivos 
 
 ## Regras
 
-- Use `@DisplayName` quando essa for a convenção do projeto ou quando ele melhorar materialmente o relatório.
+- No fluxo SDD, cite `<slug>/<ID>` da verificação no `@DisplayName` ou em `@Tag`, conforme [a regra de testes](../../rules/tests.md#vínculo-com-a-especificação). Nos demais testes, use `@DisplayName` se for a convenção local ou se melhorar o relatório.
 - Separe Arrange, Act e Assert; valide status, corpo, headers, eventos ou persistência observáveis.
 - Substitua colaboradores externos no slice com a API compatível com a versão. Verifique se o projeto disponibiliza `@MockBean`, `@MockitoBean` ou outro mecanismo; não troque APIs apenas por modernização fora de escopo.
 - Não use mocks para substituir a integração que o teste pretende validar.
-- Em testes de banco, valide constraints, migrations, queries e mapeamentos relevantes; não dependa apenas do H2 se produção usa comportamento diferente de MySQL.
+- Em testes de banco, valide constraints, migrations, queries e mapeamentos relevantes; use o mesmo banco da produção quando o resultado depender do dialeto; o H2 não prova esse comportamento.
 - Limpe dados e recursos entre testes. Não dependa da ordem nem de estado persistido por outro caso.
 - Para Testcontainers, confirme Docker, dependências e suporte a ServiceConnection na versão real. Use a integração Spring Boot quando disponível; em versões antigas, use DynamicPropertySource ou a configuração equivalente.
 - Escolha lifecycle de containers compatível com o cache do ApplicationContext. Evite container parado enquanto o contexto cacheado ainda pode ser reutilizado.

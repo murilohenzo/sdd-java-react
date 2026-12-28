@@ -1,6 +1,8 @@
 import contextlib
 import importlib.util
 import io
+import os
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -42,7 +44,7 @@ TASKS = """# Plano
 """
 
 
-class TraceabilityTest(unittest.TestCase):
+class FullPathCase(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -72,6 +74,8 @@ class TraceabilityTest(unittest.TestCase):
         errors = self.report().errors
         self.assertTrue(any(fragment in error for error in errors), f"'{fragment}' ausente em {errors}")
 
+
+class TraceabilityTest(FullPathCase):
     def test_complete_chain_passes(self):
         report = self.report()
         self.assertEqual([], report.errors)
@@ -202,6 +206,162 @@ class TraceabilityTest(unittest.TestCase):
             self.assertEqual(1, checker.main([str(self.feature), "--root", str(self.root)]))
         self.assertIn("RF-03 sem critério de aceite", output.getvalue())
 
+
+REPORT = """<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="s">
+{cases}
+</testsuite>
+"""
+
+
+class ExecutionEvidenceTest(FullPathCase):
+    """Verdicts, revisions, disabled tests and runner reports."""
+
+    SOURCE = """package a;
+class ReserveTest {{
+    {extra}@Test
+    @DisplayName("reserva/TU-01 — CA-01: reserva")
+    void reserves() {{
+    }}
+
+    @ParameterizedTest(name = "{{0}}")
+    @DisplayName("reserva/ARQ-01 — fronteiras")
+    void keepsBoundaries(String layer) {{
+    }}
+}}
+"""
+    GREEN = ('<testcase classname="a.ReserveTest" name="reserves"/>'
+             '<testcase classname="a.ReserveTest" name="keepsBoundaries(String)[1]"/>')
+
+    def setUp(self):
+        super().setUp()
+        self.write_test("ReserveTest.java", self.SOURCE.format(extra=""))
+
+    def results(self, cases):
+        path = self.root / "target" / "TEST-a.xml"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(REPORT.format(cases=cases), encoding="utf-8")
+        return checker.check_feature(self.feature, self.root, cases=checker.read_results([path.parent]))
+
+    def assertReported(self, fragment, messages):
+        self.assertTrue(any(fragment in message for message in messages), f"'{fragment}' ausente em {messages}")
+
+    def close_all(self):
+        self.write("tasks.md", TASKS.replace("[ ] 2.0", "[x] 2.0").replace("estado: pendente", "estado: concluida"))
+        self.write("task_2.md", "# Tarefa 2.0\n- Estado: concluida\n")
+        self.write_test("RaceTest.java", '@DisplayName("reserva/TU-02 — CA-02") class RaceTest {}')
+
+    def test_disabled_test_is_not_evidence(self):
+        for annotation in ("@Disabled\n    ", '@org.junit.jupiter.api.Disabled("lento")\n    '):
+            self.write_test("ReserveTest.java", self.SOURCE.format(extra=annotation))
+            self.assertError("TU-01 só é citado por teste desativado")
+            self.assertFalse(any("ARQ-01" in error for error in self.report().errors))
+
+    def test_disabled_class_disables_its_tests(self):
+        self.write_test("ReserveTest.java", self.SOURCE.format(extra="").replace("class Reserve", "@Disabled\nclass Reserve"))
+        self.assertError("ARQ-01 só é citado por teste desativado")
+
+    def test_citation_in_comment_is_not_evidence(self):
+        text = self.SOURCE.format(extra="").replace('@DisplayName("reserva/TU-01', '// ("reserva/TU-01')
+        self.write_test("ReserveTest.java", text)
+        self.assertError("TU-01 pertence a tarefa concluida, mas nenhum teste cita o ID")
+
+    def test_url_in_string_does_not_hide_a_citation(self):
+        text = self.SOURCE.format(extra='String url = "http://x"; ')
+        self.write_test("ReserveTest.java", text)
+        self.assertEqual([], self.report().errors)
+
+    def test_skipped_frontend_suite_is_not_evidence(self):
+        (self.root / "src" / "test" / "java" / "ReserveTest.java").unlink()
+        self.write_test("Arq.java", '@DisplayName("reserva/ARQ-01") class Arq {}')
+        web = self.root / "web"
+        web.mkdir()
+        (web / "package.json").write_text("{}", encoding="utf-8")
+        test = web / "a.test.tsx"
+        test.write_text("describe('reserva/TU-01 — CA-01', () => {});", encoding="utf-8")
+        self.assertEqual([], self.report().errors)
+        for call in ("describe.skip(", "it.todo(", "xit(", "it.skip.each([[1], [2]])("):
+            test.write_text(f"{call}'reserva/TU-01 — CA-01', () => {{}});", encoding="utf-8")
+            self.assertError("TU-01 só é citado por teste desativado")
+
+    def test_results_link_ids_to_methods_and_parameters(self):
+        report = self.results(self.GREEN)
+        self.assertEqual([], report.errors)
+        self.assertEqual([], report.warnings)
+
+    def test_results_accept_ids_in_class_or_test_names(self):
+        report = self.results('<testcase classname="reserva/ARQ-01 — fronteiras" name="domain"/>'
+                              '<testcase classname="src/a.test.tsx" name="reserva/TU-01 — CA-01 &gt; envia"/>')
+        self.assertEqual([], report.errors)
+
+    def test_results_must_contain_each_verification(self):
+        report = self.results('<testcase classname="a.ReserveTest" name="reservesTwice"/>'
+                              '<testcase classname="a.ReserveTest" name="keepsBoundaries(String)[1]"/>')
+        self.assertReported("TU-01 não aparece nos relatórios", report.errors)
+        self.assertEqual(1, len(report.errors))
+
+    def test_failed_and_skipped_results(self):
+        report = self.results(self.GREEN.replace('name="reserves"/>', 'name="reserves"><failure/></testcase>'))
+        self.assertReported("TU-01 falhou no runner", report.errors)
+        report = self.results(self.GREEN.replace('name="reserves"/>', 'name="reserves"><skipped/></testcase>'))
+        self.assertReported("TU-01 não foi executado", report.errors)
+        report = self.results(self.GREEN + '<testcase classname="a.ReserveTest" name="keepsBoundaries(String)[2]"><skipped/></testcase>')
+        self.assertEqual([], report.errors)
+        self.assertReported("ARQ-01 tem 1 de 2 casos ignorados", report.warnings)
+
+    def test_stale_results_warn(self):
+        report_file = self.root / "target" / "TEST-a.xml"
+        self.results(self.GREEN)
+        os.utime(report_file, (1, 1))
+        report = checker.check_feature(self.feature, self.root, cases=checker.read_results([report_file]))
+        self.assertReported("o teste mudou depois do relatório", report.warnings)
+
+    def test_rejection_requires_an_open_task(self):
+        for name in ("qa.md", "codereview.md"):
+            self.write(name, "# Relatório\n\n- Veredito — **REPROVADO**, por D1.\n")
+        self.assertEqual([], self.report().errors)
+        self.close_all()
+        self.assertError("qa.md:3: último veredito é REPROVADO")
+        self.assertError("codereview.md:3: último veredito é REPROVADO")
+
+    def test_last_verdict_and_acceptance_win(self):
+        self.close_all()
+        self.write("qa.md", "- Veredito: REPROVADO\n- CA-02 — FALHOU · dobro\n")
+        self.assertError("CA-02 está FALHOU, mas 2.0 está concluída")
+        self.write("qa.md", "- Veredito: REPROVADO\n- CA-02 — FALHOU · dobro\n\n## Revalidação\n\n"
+                            "- Veredito: **APROVADO COM RESSALVAS**\n- Aceite do CA-02 — PASSOU\n")
+        self.assertEqual([], self.report().errors)
+
+    def test_blocked_verdict_warns(self):
+        self.close_all()
+        self.write("qa.md", "- Veredito: BLOQUEADO\n")
+        self.assertReported("BLOQUEADO", self.report().warnings)
+
+    def test_derived_documents_follow_current_revisions(self):
+        prd = PRD.replace("# PRD\n", "# PRD\n- Estado: pronto\n- Revisão — 2.\n\n## Requisitos\n")
+        self.write("prd.md", prd)
+        for reference in ("[PRD revisão 1](prd.md)", "[prd.md](prd.md), revisão 1", "[PRD 1](prd.md)"):
+            header = f"# TechSpec\n- Estado: pronto\n- Revisão: 1\n- Origem: {reference}\n\n## Verificações\n"
+            self.write("techspec.md", TECHSPEC.replace("# TechSpec\n", header))
+            self.assertError("techspec.md: cita prd.md revisão 1, mas a vigente é 2")
+        self.write("techspec.md", TECHSPEC.replace("# TechSpec\n", header.replace("pronto", "desatualizado")))
+        self.assertEqual([], self.report().errors)
+        self.write("techspec.md", TECHSPEC.replace("# TechSpec\n", header.replace("PRD 1", "PRD 2")))
+        self.assertEqual([], self.report().errors)
+        self.assertEqual([], self.report().warnings)
+
+    def test_outdated_spec_with_every_task_done_warns(self):
+        self.close_all()
+        self.write("techspec.md", TECHSPEC.replace("# TechSpec\n", "# TechSpec\n- Estado: desatualizado\n\n## Casos\n"))
+        self.assertReported("desatualizado com todas as tarefas concluidas", self.report().warnings)
+
+    def test_wrong_implementation_must_be_named(self):
+        for cell in ("", "—", "[falha plausível]"):
+            self.write("techspec.md", TECHSPEC.replace("Débito parcial", cell))
+            self.assertError("TU-01 não nomeia a implementação incorreta")
+        self.write("techspec.md", TECHSPEC.replace(" Implementação incorreta reprovada |", "").replace("| --- |\n", "|\n", 1)
+                   .replace(" Débito parcial |", "").replace(" Sem bloqueio |", ""))
+        self.assertEqual([], self.report().errors)
 
 class TestDiscoveryTest(unittest.TestCase):
     """Where the checker looks for tests in Java, JavaScript and mixed repositories."""
@@ -344,6 +504,19 @@ class LightPathTest(unittest.TestCase):
 
     def test_result_may_record_acceptance_per_ca(self):
         self.spec(LIGHT + "- CA-01 — PASSOU · aceite observado na API\n")
+        self.assertEqual([], self.report().errors)
+
+    def test_rejected_light_delivery_must_reopen_or_be_revalidated(self):
+        rejected = LIGHT + "\n### QA — 2026-01-02\n\nVeredito: **REPROVADO**, por D1.\n\n- Aceite do CA-01 — FALHOU · repetiu.\n"
+        self.spec(rejected)
+        errors = self.report().errors
+        self.assertEqual(1, len(errors), errors)
+        self.assertIn("CA-01 está FALHOU, mas 1.0 está concluída", errors[0])
+        self.spec(re.sub(r"- \[ \] 2\.0.*\n", "", rejected))
+        self.assertTrue(any("último veredito é REPROVADO" in error for error in self.report().errors))
+        self.spec(rejected.replace("- [x] 1.0", "- [ ] 1.0"))
+        self.assertEqual([], self.report().errors)
+        self.spec(rejected + "\n### De-para — 2026-01-03\n\nVeredito: **APROVADO**.\n\n- CA-01 — PASSOU · revalidado.\n")
         self.assertEqual([], self.report().errors)
 
     def test_light_and_full_paths_do_not_mix(self):
