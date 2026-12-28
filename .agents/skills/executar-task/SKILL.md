@@ -7,9 +7,9 @@ description: Implementa ou retoma tarefas de uma funcionalidade com PRD, TechSpe
 
 ## Entrada e leitura
 
-Leia [o contrato SDD](../../rules/spec-driven-development.md) e [execução e evidências](../../rules/execution.md). Resolva a funcionalidade em `tasks/prd-<slug>/` e comece por `tasks.md` e pela tarefa selecionada.
+Leia [o contrato SDD](../../rules/spec-driven-development.md), o arquivo do caminho da funcionalidade ([leve](../../rules/sdd-light-path.md) com `spec.md`, [completo](../../rules/sdd-full-path.md) com `prd.md`) e [execução e evidências](../../rules/execution.md). Resolva a funcionalidade em `tasks/prd-<slug>/` e comece por `tasks.md` e pela tarefa selecionada.
 
-No caminho leve, leia o `spec.md` e a seção “Caminho leve” do contrato. Use as entregas como tarefas, pelo checkbox, e registre as evidências em “Resultado”; os passos sobre índice, arquivo da tarefa e estado `em_andamento` não se aplicam. Se surgir um gatilho do caminho completo, siga a conversão descrita no contrato antes de implementar o trecho afetado.
+No caminho leve, leia o `spec.md`. Use as entregas como tarefas, pelo checkbox, e registre as evidências em “Resultado”; os passos sobre índice, arquivo da tarefa e estado `em_andamento` não se aplicam. Se surgir um gatilho do caminho completo, siga a conversão descrita na regra desse caminho antes de implementar o trecho afetado.
 
 ## Procedimento
 

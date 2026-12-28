@@ -30,7 +30,7 @@ Use código e configuração para confirmar o estado atual e as specs vigentes p
 - **Perfil local:** fatos reutilizáveis do repositório e decisões adotadas, como módulos, versões e comandos. Não armazene backlog ou histórico de execução.
 - **PRD, TechSpec e tarefa** — requisitos, solução e evidências da funcionalidade, conforme o [contrato SDD](spec-driven-development.md).
 - **Blueprint da funcionalidade** — mapa arquitetural do fluxo afetado, impactos, matriz de alternativas e referências a ADRs.
-- **Blueprint macro** — visão compartilhada do sistema, quando solicitada ou já adotada e afetada. Vincule essa visão no blueprint da funcionalidade.
+- **Blueprint macro** — visão compartilhada do sistema, em `docs/architecture/Project_Architecture_Blueprint.md` ou no caminho adotado. Crie-o somente a pedido ou por convenção local; atualize-o quando a mudança afetar módulos, contratos, integrações, portas, dados, infraestrutura ou deployment nele descritos. Vincule essa visão no blueprint da funcionalidade. O [fluxo macro](../skills/architecture-blueprint-generator/references/macro-workflow.md) é o único procedimento.
 - **ADR** — decisão duradoura e suas consequências, de acordo com a política de arquitetura local.
 - **Release de contexto:** diagnóstico transversal que precise de histórico próprio, somente se esse tipo de registro for solicitado ou adotado. Preservar perfil ou TechSpec não implica criar `docs/context/`.
 

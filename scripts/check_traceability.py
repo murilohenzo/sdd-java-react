@@ -4,7 +4,7 @@ Uses only the standard library. It checks the mechanical part of the chain so
 that semantic review (ambiguity, oracle strength, design coherence) can focus
 on meaning. It does not judge whether a criterion or a test is good enough.
 
-Recognized formats (see .agents/rules/spec-driven-development.md):
+Recognized formats (see .agents/rules/sdd-full-path.md and sdd-light-path.md):
 
 - prd.md: ``- **RF-01** — ...`` and ``- **CA-01 (RF-01)** — Dado ...``.
 - techspec.md: table rows ``| TC-01 | CA-01, CA-02 | ... |`` or a line
@@ -25,7 +25,8 @@ Recognized formats (see .agents/rules/spec-driven-development.md):
 - spec.md (light path, replaces prd.md, techspec.md and tasks.md): a line
   ``- Caminho leve: <motivo>``, criteria ``- **CA-01** — Dado ...`` without RF/RNF,
   the same verification table, deliveries ``- [ ] 1.0 — Entrega: TC-01, TC-02`` and,
-  for checked deliveries, ``- TC-01 — PASSOU · ...`` under ``## Resultado``.
+  for checked deliveries, ``- TC-01 — PASSOU · ...`` under ``## Resultado``. Its last
+  subsection, ``### Histórico``, sums up replaced passes and is not evidence.
 - spec-review.md: when a ``## Matriz por CA`` section exists, it must list
   every current CA unless the report declares ``Escopo: parcial``.
 - verdicts: ``- Veredito: **REPROVADO**`` in qa.md, codereview.md or, on the light
@@ -75,6 +76,8 @@ TASK_LINE = re.compile(r"^\s*[-*]\s+\[( |x|X)\]\s+(\d+\.\d+)\b(.*)$")
 STATE_FIELD = re.compile(r"^\s*[-*]\s+Estado\s*(?:—|–|:|-)\s*\**([\w]+)", re.I)
 LIGHT_REASON = re.compile(r"^\s*[-*]\s+\**Caminho leve\**\s*(?:—|–|:|-)\s*(.*)$", re.I)
 RESULT_HEADING = re.compile(r"^##\s+Resultado\b", re.I)
+HISTORY_HEADING = re.compile(r"^###\s+Histórico\b", re.I)
+REJECTED_IN_HISTORY = re.compile(r"\breprovad[oa]s?\b", re.I)
 RESULT_LINE = re.compile(
     rf"^\s*[-*]\s+\**({VERIFICATION})\**\s*(?:—|–|:|-)\s*\**"
     r"(PASSOU|FALHOU|BLOQUEADO|NÃO EXECUTADO|NÃO APLICÁVEL)\b"
@@ -510,6 +513,8 @@ def check_light(feature, root, test_dirs, cases, report):
     if not deliveries:
         report.error("spec.md", "nenhuma entrega reconhecida; use '- [ ] 1.0 — Entrega: TC-01'")
     end = next((i for i in range(start + 1, len(text)) if re.match(r"^#{1,2}\s", text[i])), len(text))
+    history = next((i for i in range(start, end) if HISTORY_HEADING.match(text[i])), end)
+    past, end = text[history:end], history
     results = {}
     for number in range(start, end):
         match = RESULT_LINE.match(text[number])
@@ -543,7 +548,13 @@ def check_light(feature, root, test_dirs, cases, report):
     checked = {key for key, delivery in deliveries.items() if delivery["checked"]}
     owners = {ref: {key for key, delivery in deliveries.items()
                     if ref in ids(VERIFICATION, text[delivery["line"] - 1])} for ref in verifications}
-    check_verdict(outcome, bool(deliveries) and len(checked) == len(deliveries), report)
+    all_done = bool(deliveries) and len(checked) == len(deliveries)
+    check_verdict(outcome, all_done, report)
+    if all_done and not outcome.verdict and any(map(REJECTED_IN_HISTORY.search, past)):
+        report.error("spec.md", "o histórico tem reprovação e 'Resultado' não tem veredito posterior; "
+                                "reabra a entrega ou registre a passagem independente que a substituiu")
+    for number, verdict in outcome.superseded:
+        report.warn(f"spec.md:{number}", f"veredito {verdict} já substituído; resuma a passagem em '### Histórico'")
     check_acceptance(outcome, criteria, verifications, owners, checked, report)
 
     pending_tests = sorted(key for key in done if key.startswith(AUTOMATED))
@@ -556,18 +567,24 @@ class Outcome:
     file: str
     verdict: tuple | None  # (line, verdict)
     acceptance: dict  # CA -> (line, state)
+    superseded: list = field(default_factory=list)  # rejections followed by an approval
 
 
 def read_outcome(lines, name, offset=0):
     """Read the current verdict and the current state of each CA: the last one recorded wins."""
     outcome = Outcome(name, None, {})
+    verdicts = []
     for number, line in enumerate(lines, offset + 1):
         match = VERDICT_LINE.match(line)
         if match:
-            outcome.verdict = (number, match.group(1))
+            verdicts.append((number, match.group(1)))
         match = ACCEPTANCE_LINE.match(line)
         if match:
             outcome.acceptance[match.group(1)] = (number, match.group(2))
+    if verdicts:
+        outcome.verdict = verdicts[-1]
+        if outcome.verdict[1].startswith("APROVADO"):
+            outcome.superseded = [item for item in verdicts if item[1] == "REPROVADO"]
     return outcome
 
 

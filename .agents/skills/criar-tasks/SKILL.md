@@ -7,7 +7,7 @@ description: Decompõe PRD e TechSpec em entregas incrementais com dependências
 
 ## Entrada e leitura
 
-Leia [o contrato SDD](../../rules/spec-driven-development.md), `prd.md` e `techspec.md` em `tasks/prd-<slug>/`, ambos vigentes e prontos para a etapa. Se já houver tarefas, leia seu índice e preserve IDs, histórico e evidências válidas.
+Leia [o contrato SDD](../../rules/spec-driven-development.md), [o caminho completo](../../rules/sdd-full-path.md), `prd.md` e `techspec.md` em `tasks/prd-<slug>/`, ambos vigentes e prontos para a etapa. Se já houver tarefas, leia seu índice e preserve IDs, histórico e evidências válidas.
 
 Use [o template do índice](references/TEMPLATE_TASKS.md) e [o template de tarefa](references/TEMPLATE_TASK.md). Consulte somente regras e skills necessárias para delimitar as entregas.
 

@@ -8,6 +8,10 @@
 
 [Quem precisa da mudança e por quê. O que fica fora e quais specs existentes continuam valendo.]
 
+## Decisões pendentes
+
+[Só em `rascunho`: a dúvida, a proposta e o que ela muda no aceite. Remova a seção quando estiver vazia.]
+
 ## Critérios de aceitação
 
 - **CA-01** — Dado [condição], quando [ação ou evento], então [resultado observável].
@@ -28,4 +32,10 @@
 
 ## Resultado
 
-[Ao concluir: comando, diretório e revisão. Depois, uma linha por verificação, como `- TC-01 — PASSOU · Classe#método` ou, no frontend, `- TC-02 — PASSOU · arquivo › título`. Registre também o bloqueio e o próximo passo, se houver, e o veredito do review e do QA quando solicitados.]
+### Implementação — [AAAA-MM-DD]
+
+[Ao concluir: comando, diretório e revisão. Depois, uma linha por verificação, como `- TC-01 — PASSOU · Classe#método` ou, no frontend, `- TC-02 — PASSOU · arquivo › título`. Registre também o bloqueio e o próximo passo, se houver. Review, QA e de-para entram em uma subseção cada, com veredito e uma linha por CA. Uma passagem nova substitui a anterior da mesma etapa.]
+
+### Histórico
+
+- [AAAA-MM-DD] — [etapa]: [desfecho e achados que mudaram o código] · `[commit com o texto integral]` [remova a seção se nada foi substituído]

@@ -1,6 +1,6 @@
 ---
 name: project-context-analyzer
-description: Analisa projetos por evidências de código, build, configuração e infraestrutura e, quando solicitado ou adotado localmente, registra contexto versionado e atualiza o blueprint macro. Use em onboarding, greenfield, brownfield e evolução entre módulos.
+description: Analisa projetos por evidências de código, build, configuração e infraestrutura e, quando solicitado ou adotado localmente, registra contexto versionado. Use em onboarding, greenfield, brownfield e evolução entre módulos.
 ---
 
 <!-- Gerado por scripts/sync_claude_skills.py; edite o original. -->

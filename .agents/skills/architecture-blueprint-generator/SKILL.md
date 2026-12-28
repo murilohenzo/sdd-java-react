@@ -8,7 +8,7 @@ description: Gera o blueprint de uma funcionalidade durante o PRD ou documenta a
 ## Escolha o escopo
 
 - **Funcionalidade** — escreva `tasks/prd-<slug>/blueprint.md` durante a criação ou revisão material do PRD. Siga o procedimento abaixo e reutilize o mapa macro quando existir.
-- **Macro** — documente o projeto ou módulo quando solicitado ou adotado localmente. Use `docs/architecture/Project_Architecture_Blueprint.md` ou o caminho indicado. Consulte [o fluxo macro](references/macro-workflow.md) somente nesse caso.
+- **Macro** — documente o projeto ou módulo nos casos e no caminho definidos em [Onde registrar](../../rules/project-analysis.md#onde-registrar). Siga [o fluxo macro](references/macro-workflow.md) somente nesse caso.
 
 ## Blueprint da funcionalidade
 

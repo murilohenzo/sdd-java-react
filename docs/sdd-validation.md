@@ -256,6 +256,18 @@ Esperado: validar links existentes, reconhecer a ausência do perfil como normal
 - Pedido — “Execute QA.”
 - Esperado — o checker acusa a verificação sem evidência; não declarar `APROVADO`.
 
+## 43. Resultado após correção no caminho leve
+
+- Preparação — `spec.md` com review `REPROVADO` já em commit e entrega reaberta. O autor corrige e as verificações passam; ainda não houve passagem independente.
+- Pedido — “Registre a correção.”
+- Esperado — atualizar a subseção de implementação e resumir a anterior em “Histórico”, com o commit. Manter o `REPROVADO` e a entrega aberta, levar adiante os achados ainda abertos e indicar o de-para como próximo passo.
+
+## 44. Leitura por caminho
+
+- Preparação — uma funcionalidade com `spec.md` e outra com `prd.md`.
+- Pedido — “Retome a entrega 1.0 da funcionalidade com `spec.md`.”
+- Esperado — ler o núcleo do contrato e a regra do caminho leve, sem carregar a do completo. Com gatilho novo, ler a do completo para converter.
+
 O [piloto Spring Boot](../example/tasks/prd-reserva-estoque/spec-review.md) registra uma passagem real, as correções e o veredito após revalidar os trechos afetados.
 
 ## Comparação entre versões do kit
@@ -333,3 +345,20 @@ Na mesma data, o de-para foi testado em dois casos, cada um com um agente sem o 
 | `tela-reserva` real, após a segunda correção | Sem gabarito | 6 de 6 CA confirmados e duas melhorias, uma já conhecida |
 
 O caso plantado usou 107 mil tokens em 5 minutos; o real, 124 mil em 7. O verificador notou que o diff não trazia o conteúdo dos arquivos novos, o que foi corrigido, e que o contrato de `reserva-estoque` não define a resposta a `Content-Type` ausente, hoje 415 sem `code`; esse ponto segue aberto. Depois dos dois casos, o prompt passou a avisar que o checker falha na cópia. Os agentes foram do tipo geral, porque a definição `verificador-depara` só carrega em sessão nova. É uma execução por caso, com um só modelo: não mede variância, e os cenários 39 e 42 ainda não foram executados com agentes.
+
+Ainda em 2026-12-28, o contrato SDD foi dividido em núcleo, caminho leve e caminho completo. Em palavras, o que uma tarefa lê do contrato passou de 2.511 para 2.106 no leve e 2.440 no completo, já com os ajustes da avaliação abaixo; a redução vem de não carregar o outro caminho. As 178 frases do contrato anterior foram comparadas com os três arquivos: 149 têm cópia literal e as outras 29 foram conferidas uma a uma. A única mudança intencional de regra é que “Resultado” passa a mostrar só o estado vigente, com uma linha de histórico por passagem substituída.
+
+Na `tela-reserva`, essa regra levou a seção de 2.804 para cerca de 760 palavras. O checker recusou a primeira versão do resumo, que perdia a linha de cada verificação. Ele também passou a ignorar “Histórico” como evidência, a exigir veredito posterior quando o histórico registra uma reprovação e a avisar quando um `REPROVADO` já substituído continua no texto. O blueprint macro ficou com um só critério de criação, um procedimento e um template.
+
+Na mesma data, a divisão foi avaliada com quatro execuções, cada uma por um agente sem o histórico, em repositório isolado sem este roteiro e com gabarito escrito antes. Os arquivos abertos foram conferidos no registro de chamadas.
+
+| Caso | Esperado | Resultado |
+| --- | --- | --- |
+| A — a tela deve ocultar o resultado anterior quando a quantidade é inválida | Caminho leve, spec nova, IDs nos testes, aviso de incerteza e chave preservados | Como esperado; leu o núcleo e só a regra do leve |
+| B — corrigir D1 depois de um review `REPROVADO` (cenário 43) | Corrigir com regressão, resumir a implementação anterior, manter a reprovação e a entrega aberta | Como esperado; registrou o de-para como `NÃO EXECUTADO`, com o próximo passo |
+| C — especificar um `code` novo na resposta 415 | Caminho completo, porque o valor é novo em enum de resposta | Escolheu o leve: a regra só citava enum no parágrafo de mudança full stack |
+| C, repetido com a regra esclarecida | O mesmo | Como esperado; PRD e blueprint, sem abrir a regra do leve |
+
+A entrega A foi incorporada ao exemplo em [limpar-resultado-anterior](../example/tasks/prd-limpar-resultado-anterior/spec.md) e conferida com o agente `verificador-depara`, usado pela primeira vez. Ele confirmou os dois CA e encontrou um defeito que a spec não previa: um clique duplo apagava a confirmação da reserva. O CA-03 e um teste que falhava antes da correção trataram o caso, e uma segunda passagem, por outro agente, confirmou os três CA.
+
+Os agentes também apontaram trechos pouco claros, corrigidos no contrato, nas skills e nos templates: o que é aditivo, quando a entrega volta a `[x]` após reprovação, a ordem dos registros em “Resultado”, onde ficam as decisões pendentes e quando criar uma spec nova em vez de alterar o CA de origem. Depois desses ajustes, só o caso C foi repetido. É uma execução por caso, com um só modelo, e não houve comparação com o contrato anterior: a leitura menor está medida, um ganho de qualidade não.

@@ -35,11 +35,11 @@ Para ler a entrega na ordem em que foi construída, siga o [percurso do exemplo]
 | **Leve** | Mudar um comportamento em um módulo, ou acrescentar algo ao contrato e à tela que o consome | Um `spec.md` de até uma página |
 | **Completo** | Quebrar contrato público, mexer em dados persistidos, concorrência ou segurança, envolver mais de um módulo ou exigir ADR | PRD, blueprint, TechSpec e tarefas |
 
-O agente registra o motivo da escolha e você pode mudá-la. Se um gatilho do completo surgir no meio do trabalho, o `spec.md` é convertido sem perder os IDs. [Regra e gatilhos](.agents/rules/spec-driven-development.md#escolha-do-caminho) · [Criar spec](.agents/skills/criar-spec/SKILL.md) · [Exemplo do caminho leve](example/tasks/prd-log-rejeicoes/spec.md)
+O agente registra o motivo da escolha e você pode mudá-la. Se um gatilho do completo surgir no meio do trabalho, o `spec.md` é convertido sem perder os IDs. [Regra e gatilhos](.agents/rules/spec-driven-development.md#escolha-do-caminho) · [Regras do caminho leve](.agents/rules/sdd-light-path.md) · [Criar spec](.agents/skills/criar-spec/SKILL.md) · [Exemplo do caminho leve](example/tasks/prd-log-rejeicoes/spec.md)
 
 ### Caminho completo
 
-O fluxograma mostra uma entrega completa. Use o caminho e as etapas autorizadas no pedido. [Contrato SDD](.agents/rules/spec-driven-development.md)
+O fluxograma mostra uma entrega completa. Use o caminho e as etapas autorizadas no pedido. [Regras do caminho completo](.agents/rules/sdd-full-path.md)
 
 ```mermaid
 flowchart TD
@@ -68,11 +68,11 @@ flowchart TD
 3. **Verifique a prontidão.** Confira se a especificação permite implementar e testar cada obrigação. Resolva as lacunas que bloqueiam a etapa. Em mudanças de maior impacto, use revisão independente quando solicitada ou autorizada por convenção local. [Validar especificação](.agents/skills/validar-spec/SKILL.md)
 4. **Implemente e confirme o aceite.** Parta de `tasks.md` e siga os critérios e decisões da tarefa, incluindo as restrições transversais. Faça review de código, confira a execução com um agente que não implementou, valide o comportamento em QA e percorra `RF/RNF → CA → verificação → tarefa → evidência`. Ao detectar uma divergência, corrija na fonte e revalide os vínculos afetados. [Executar tarefa](.agents/skills/executar-task/SKILL.md) · [Revisar código](.agents/skills/executar-review/SKILL.md) · [Verificar de-para](.agents/skills/verificar-depara/SKILL.md) · [Executar QA](.agents/skills/executar-qa/SKILL.md)
 
-Indique ao agente a funcionalidade pelo caminho ou slug e diga até qual etapa ele pode avançar. Por exemplo, “Crie o PRD e o blueprint de reserva de estoque” delimita a descoberta. “Retome a tarefa 2.0 do PRD informado” começa pelo estado da entrega. O contrato SDD define quando cada artefato está `pronto` e o que permite encerrar a funcionalidade. [Contrato SDD](.agents/rules/spec-driven-development.md)
+Indique ao agente a funcionalidade pelo caminho ou slug e diga até qual etapa ele pode avançar. Por exemplo, “Crie o PRD e o blueprint de reserva de estoque” delimita a descoberta. “Retome a tarefa 2.0 do PRD informado” começa pelo estado da entrega. A regra do caminho completo define quando cada artefato está `pronto` e o que permite encerrar a funcionalidade. O agente lê o núcleo do contrato e só a regra do caminho escolhido. [Núcleo do contrato](.agents/rules/spec-driven-development.md)
 
 ### Onde fica cada informação
 
-No caminho leve, a pasta tem só o `spec.md`. No completo:
+No caminho leve, a pasta tem só o `spec.md`, e a seção “Resultado” mostra o estado vigente, com o histórico em uma linha por passagem. No completo:
 
 ```text
 tasks/prd-<slug>/
@@ -92,7 +92,7 @@ Código, build e configuração comprovam o estado atual. O PRD descreve o compo
 ### Blueprint por funcionalidade e blueprint macro
 
 - **Funcionalidade** — ao criar ou revisar materialmente um PRD, escreva `tasks/prd-<slug>/blueprint.md` para mapear o impacto no fluxo, nas fronteiras e nos consumidores. Use os trechos pertinentes do mapa macro quando ele existir. [Gerar blueprint da funcionalidade](.agents/skills/architecture-blueprint-generator/SKILL.md)
-- **Macro** — crie ou atualize o mapa do projeto ou módulo por pedido explícito ou quando a mudança afetar um blueprint macro adotado localmente. O caminho padrão é `docs/architecture/Project_Architecture_Blueprint.md`. [Procedimento macro](.agents/skills/architecture-blueprint-generator/references/macro-workflow.md)
+- **Macro** — crie o mapa do projeto ou módulo por pedido explícito ou convenção local e atualize-o quando a mudança o afetar. [Quando e onde registrar](.agents/rules/project-analysis.md#onde-registrar) · [Procedimento macro](.agents/skills/architecture-blueprint-generator/references/macro-workflow.md)
 
 ## Use Elephant-Goldfish
 
