@@ -1,12 +1,6 @@
 # Blueprint macro
 
-Use o modo macro para:
-
-- criar o primeiro mapa arquitetural do projeto;
-- atualizar o blueprint após mudanças relevantes em módulos, integrações, portas ou infraestrutura;
-- explicar a arquitetura para novas pessoas ou orientar a criação de funcionalidades;
-- identificar divergências entre documentação, código, build e deployment;
-- documentar limites entre microservices, bibliotecas compartilhadas e infraestrutura.
+[Onde registrar](../../../rules/project-analysis.md#onde-registrar) define quando criar ou atualizar o blueprint macro e em que caminho. O documento explica a arquitetura para novas pessoas, orienta novas funcionalidades, mostra os limites entre serviços, bibliotecas e infraestrutura e registra divergências entre documentação, código, build e deployment. Ao atualizar, preserve as seções válidas e altere somente o que a análise atual sustenta.
 
 Não use para inventar uma arquitetura ideal, substituir uma revisão de código ou criar decisões que não possam ser sustentadas pelo repositório.
 
@@ -59,7 +53,7 @@ Siga o template em [blueprint-template.md](blueprint-template.md). O documento c
 - responsabilidade, tecnologia e ciclo de execução de cada módulo;
 - portas, perfis, variáveis externas e dependências de runtime;
 - arquitetura interna, camadas, ports, adapters e direção das dependências;
-- comunicação síncrona e assíncrona, contratos e eventos;
+- matriz de comunicação síncrona e assíncrona, com contratos, eventos e jobs;
 - dados, persistência, migrations, cache e ownership;
 - segurança, autenticação, autorização e limites de exposição;
 - tratamento de erros, resiliência, observabilidade e configuração;
@@ -79,7 +73,7 @@ Prefira Mermaid em Markdown quando o repositório não tiver uma ferramenta de d
 - componentes: apenas para o módulo relevante;
 - sequência ou fluxo: somente para um fluxo crítico.
 
-Rotule relações com protocolo, evento ou responsabilidade quando isso estiver confirmado. Não desenhe classes, fluxos ou dependências que não foram observados. Se não houver evidência suficiente, prefira uma descrição textual.
+Rotule relações com protocolo, evento ou responsabilidade quando isso estiver confirmado. Não desenhe classes, fluxos ou dependências que não foram observados, nem comunicação só porque dois módulos existem no mesmo repositório. Identifique dependências compartilhadas, chamadas indiretas e integrações planejadas como tais, fora do diagrama. Se não houver evidência suficiente, prefira uma descrição textual.
 
 ## Orientação para novas funcionalidades
 

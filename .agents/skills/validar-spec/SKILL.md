@@ -7,7 +7,7 @@ description: Verifica ambiguidades, rastreabilidade e coerência entre PRD, blue
 
 ## Entrada e leitura
 
-Leia [o contrato SDD](../../rules/spec-driven-development.md) e [o template](references/TEMPLATE.md). Resolva a funcionalidade e a etapa que se quer liberar. Leia o PRD, o blueprint e os artefatos pertinentes em `tasks/prd-<slug>/`, além dos ADRs vinculados que afetem a etapa.
+Leia [o contrato SDD](../../rules/spec-driven-development.md), o arquivo do caminho da funcionalidade ([leve](../../rules/sdd-light-path.md) com `spec.md`, [completo](../../rules/sdd-full-path.md) com `prd.md`) e [o template](references/TEMPLATE.md). Resolva a funcionalidade e a etapa que se quer liberar. Leia o PRD, o blueprint e os artefatos pertinentes em `tasks/prd-<slug>/`, além dos ADRs vinculados que afetem a etapa.
 
 Para liberar o desenho, confira o PRD e o blueprint quando exigido. Para liberar o planejamento de tarefas, inclua a TechSpec. Para liberar a implementação, inclua também o plano e as tarefas.
 

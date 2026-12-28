@@ -22,6 +22,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
@@ -86,6 +87,16 @@ class ReservationRejectionLogTest {
         assertThat(output.getAll()).contains("INVALID_REQUEST").doesNotContain("MARKER");
     }
 
+    @DisplayName("log-rejeicoes/TC-02 — CA-01, CA-02: Accept que exclui JSON não muda o log")
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidRequests")
+    void acceptHeaderDoesNotChangeTheLog(String scenario, String key, String body, CapturedOutput output) throws Exception {
+        mvc.perform(request(key, body).header("Accept", "text/plain"));
+
+        assertThat(warnings(output)).singleElement().asString().contains("INVALID_REQUEST");
+        assertThat(output.getAll()).doesNotContain("MARKER");
+    }
+
     private static Stream<Arguments> invalidRequests() {
         return Stream.of(
                 Arguments.of("key outside the format", "MARKER KEY", BODY),
@@ -113,12 +124,15 @@ class ReservationRejectionLogTest {
     }
 
     private String reserve(String key, String body) throws Exception {
-        String response = mvc.perform(post("/reservations")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .header("Idempotency-Key", key)
-                        .content(body))
-                .andReturn().getResponse().getContentAsString();
+        String response = mvc.perform(request(key, body)).andReturn().getResponse().getContentAsString();
         return JsonPath.read(response, "$.code");
+    }
+
+    private static MockHttpServletRequestBuilder request(String key, String body) {
+        return post("/reservations")
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("Idempotency-Key", key)
+                .content(body);
     }
 
     private static List<String> warnings(CapturedOutput output) {

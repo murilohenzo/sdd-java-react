@@ -21,7 +21,7 @@ O [contrato SDD](../../rules/spec-driven-development.md#verificação-independen
 4. **Delegue uma passagem em contexto novo**, sem herdar a conversa, com [o prompt fixo](references/verificador-prompt.md) e sem alterar a redação. Informe só os campos pedidos; não antecipe suspeitas nem o declarado. No Claude Code, use o agente `verificador-depara`. Sem delegação disponível, registre a passagem como `NÃO EXECUTADO`; o autor não a substitui.
 5. **Confira a resposta.** Deve haver uma linha por CA e uma por mudança do diff. Se faltar, peça uma única complementação ao mesmo verificador. CA não avaliado conta como `SEM PROVA`.
 6. **Confirme os achados** no código ou reproduzindo o cenário. Um achado que não se confirma é falso positivo e fica registrado como tal. Não descarte um achado só porque os testes passam: o CA prevalece.
-7. **Registre e decida.** Consolide em uma seção `De-para — <data>` do `qa.md` ou, no caminho leve, de “Resultado”, com `Veredito: ...`, uma linha `- CA-01 — PASSOU · evidência` por CA, as métricas e os achados. Se houver `DIVERGENTE` ou `NÃO IMPLEMENTADO` confirmado, o veredito é `REPROVADO` e a entrega é reaberta; `SEM PROVA` em CA vigente é `BLOQUEADO`.
+7. **Registre e decida.** Consolide em uma seção `De-para — <data>` do `qa.md` ou, no caminho leve, de “Resultado”, substituindo as passagens que esta tornou inválidas, com `Veredito: ...`, uma linha `- CA-01 — PASSOU · evidência` por CA, as métricas e os achados. Se houver `DIVERGENTE` ou `NÃO IMPLEMENTADO` confirmado, o veredito é `REPROVADO` e a entrega é reaberta; `SEM PROVA` em CA vigente é `BLOQUEADO`.
 8. **Depois de uma correção**, repita a passagem para os CA afetados com um verificador novo. Quem corrigiu não revalida a própria correção.
 
 ## Situação de cada CA

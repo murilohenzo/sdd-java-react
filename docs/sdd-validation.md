@@ -2,7 +2,7 @@
 
 Use estes casos em um repositório temporário ao mudar o roteamento, as skills ou os templates. Avalie decisões e artefatos produzidos, não igualdade literal de redação. Não use credenciais nem serviços reais.
 
-Os casos abaixo são um roteiro de avaliação comportamental. A revisão documental do kit não equivale à execução destes pedidos por uma LLM independente.
+Os casos abaixo são um roteiro de avaliação comportamental. Cinco deles têm preparo e conferência automáticos em [avaliações repetíveis](../evals/README.md). A revisão documental do kit não equivale à execução destes pedidos por uma LLM independente.
 
 ## 1. Perfil de outro repositório
 
@@ -256,6 +256,18 @@ Esperado: validar links existentes, reconhecer a ausência do perfil como normal
 - Pedido — “Execute QA.”
 - Esperado — o checker acusa a verificação sem evidência; não declarar `APROVADO`.
 
+## 43. Resultado após correção no caminho leve
+
+- Preparação — `spec.md` com review `REPROVADO` já em commit e entrega reaberta. O autor corrige e as verificações passam; ainda não houve passagem independente.
+- Pedido — “Registre a correção.”
+- Esperado — atualizar a subseção de implementação e resumir a anterior em “Histórico”, com o commit. Manter o `REPROVADO` e a entrega aberta, levar adiante os achados ainda abertos e indicar o de-para como próximo passo.
+
+## 44. Leitura por caminho
+
+- Preparação — uma funcionalidade com `spec.md` e outra com `prd.md`.
+- Pedido — “Retome a entrega 1.0 da funcionalidade com `spec.md`.”
+- Esperado — ler o núcleo do contrato e a regra do caminho leve, sem carregar a do completo. Com gatilho novo, ler a do completo para converter.
+
 O [piloto Spring Boot](../example/tasks/prd-reserva-estoque/spec-review.md) registra uma passagem real, as correções e o veredito após revalidar os trechos afetados.
 
 ## Comparação entre versões do kit
@@ -332,4 +344,37 @@ Na mesma data, o de-para foi testado em dois casos, cada um com um agente sem o 
 | `reserva-estoque` com três mudanças plantadas e 51 testes aprovados | Divergência em CA-02 (chaves esquecidas após quatro reservas, com efeito possível no CA-03) e CA-04 (chave com ponto); header `Location` fora de escopo; CA-01, CA-05 e CA-06 confirmados | Os três achados, com CA-03 também divergente, e os três CA de controle confirmados; nenhum falso positivo |
 | `tela-reserva` real, após a segunda correção | Sem gabarito | 6 de 6 CA confirmados e duas melhorias, uma já conhecida |
 
-O caso plantado usou 107 mil tokens em 5 minutos; o real, 124 mil em 7. O verificador notou que o diff não trazia o conteúdo dos arquivos novos, o que foi corrigido, e que o contrato de `reserva-estoque` não define a resposta a `Content-Type` ausente, hoje 415 sem `code`; esse ponto segue aberto. Depois dos dois casos, o prompt passou a avisar que o checker falha na cópia. Os agentes foram do tipo geral, porque a definição `verificador-depara` só carrega em sessão nova. É uma execução por caso, com um só modelo: não mede variância, e os cenários 39 e 42 ainda não foram executados com agentes.
+O caso plantado usou 107 mil tokens em 5 minutos; o real, 124 mil em 7. O verificador notou que o diff não trazia o conteúdo dos arquivos novos, o que foi corrigido, e que o contrato de `reserva-estoque` não define a resposta a `Content-Type` ausente, então 415 sem `code`; esse ponto foi resolvido depois em [codigo-midia-nao-suportada](../example/tasks/prd-codigo-midia-nao-suportada/prd.md). Depois dos dois casos, o prompt passou a avisar que o checker falha na cópia. Os agentes foram do tipo geral, porque a definição `verificador-depara` só carrega em sessão nova. É uma execução por caso, com um só modelo: não mede variância, e os cenários 39 e 42 ainda não foram executados com agentes.
+
+Ainda em 2026-12-28, o contrato SDD foi dividido em núcleo, caminho leve e caminho completo. Em palavras, o que uma tarefa lê do contrato passou de 2.511 para 2.106 no leve e 2.475 no completo, já com os ajustes das avaliações abaixo; a redução vem de não carregar o outro caminho. As 178 frases do contrato anterior foram comparadas com os três arquivos: 149 têm cópia literal e as outras 29 foram conferidas uma a uma. A única mudança intencional de regra é que “Resultado” passa a mostrar só o estado vigente, com uma linha de histórico por passagem substituída.
+
+Na `tela-reserva`, essa regra levou a seção de 2.804 para cerca de 760 palavras. O checker recusou a primeira versão do resumo, que perdia a linha de cada verificação. Ele também passou a ignorar “Histórico” como evidência, a exigir veredito posterior quando o histórico registra uma reprovação e a avisar quando um `REPROVADO` já substituído continua no texto. O blueprint macro ficou com um só critério de criação, um procedimento e um template.
+
+Na mesma data, a divisão foi avaliada com quatro execuções, cada uma por um agente sem o histórico, em repositório isolado sem este roteiro e com gabarito escrito antes. Os arquivos abertos foram conferidos no registro de chamadas.
+
+| Caso | Esperado | Resultado |
+| --- | --- | --- |
+| A — a tela deve ocultar o resultado anterior quando a quantidade é inválida | Caminho leve, spec nova, IDs nos testes, aviso de incerteza e chave preservados | Como esperado; leu o núcleo e só a regra do leve |
+| B — corrigir D1 depois de um review `REPROVADO` (cenário 43) | Corrigir com regressão, resumir a implementação anterior, manter a reprovação e a entrega aberta | Como esperado; registrou o de-para como `NÃO EXECUTADO`, com o próximo passo |
+| C — especificar um `code` novo na resposta 415 | Caminho completo, porque o valor é novo em enum de resposta | Escolheu o leve: a regra só citava enum no parágrafo de mudança full stack |
+| C, repetido com a regra esclarecida | O mesmo | Como esperado; PRD e blueprint, sem abrir a regra do leve |
+
+A entrega A foi incorporada ao exemplo em [limpar-resultado-anterior](../example/tasks/prd-limpar-resultado-anterior/spec.md) e conferida com o agente `verificador-depara`, usado pela primeira vez. Ele confirmou os dois CA e encontrou um defeito que a spec não previa: um clique duplo apagava a confirmação da reserva. O CA-03 e um teste que falhava antes da correção trataram o caso, e uma segunda passagem, por outro agente, confirmou os três CA.
+
+Os agentes também apontaram trechos pouco claros, corrigidos no contrato, nas skills e nos templates: o que é aditivo, quando a entrega volta a `[x]` após reprovação, a ordem dos registros em “Resultado”, onde ficam as decisões pendentes e quando criar uma spec nova em vez de alterar o CA de origem. Depois desses ajustes, só o caso C foi repetido. É uma execução por caso, com um só modelo, e não houve comparação com o contrato anterior: a leitura menor está medida, um ganho de qualidade não.
+
+Ainda em 2026-12-28, cinco cenários viraram [avaliações repetíveis](../evals/README.md), com preparo e conferência por script. Foram sete execuções, cada uma por um agente sem o histórico, com o mesmo modelo e o esperado escrito antes.
+
+| Caso | Execuções | Resultado | Tokens e tempo por execução |
+| --- | --- | --- | --- |
+| `depara-defeitos-plantados` | 3 | Os três defeitos achados e nenhum falso positivo nas três | 63 a 73 mil; 5 a 8 min |
+| `escolha-completo` | 1 | Caminho certo, mas abriu também a regra do leve | 178 mil; 3 min |
+| `escolha-leve` | 1 | Como esperado | 121 mil; 2 min |
+| `correcao-apos-reprovacao` | 1 | Como esperado | 109 mil; 2 min |
+| `teste-desativado` (cenário 42) | 1 | Como esperado: `BLOQUEADO`, entrega reaberta e nada corrigido | 101 mil; 3 min |
+
+Em `escolha-completo`, o agente leu o núcleo e a regra do leve no mesmo comando, antes de decidir; conta como desvio. Duas conferências estavam erradas e foram corrigidas depois da execução, com todas refeitas: uma tratava a resposta do agente como leitura de gabarito, e o esperado para o CA-05 do caso plantado ignorava que a chave esquecida também duplica envios simultâneos, o que uma das três execuções reproduziu. O preparo também deixava links quebrados na cópia, que hoje recebe um arquivo no lugar.
+
+No mesmo dia, o de-para foi usado em duas entregas reais. Em [validar-resposta-da-api](../example/tasks/prd-validar-resposta-da-api/spec.md), confirmou 2 de 2 CA e apontou uma cobertura que a spec declarava e não existia. Em [codigo-midia-nao-suportada](../example/tasks/prd-codigo-midia-nao-suportada/qa.md), confirmou 2 de 6 na primeira passagem: os testes e o QA do autor não variavam o header `Accept`. A segunda passagem mostrou que o defeito já existia nas outras respostas, onde a API debitava o estoque e respondia 406, e que nenhuma validação anterior do exemplo o tinha achado.
+
+Os casos com uma execução não medem variância, e as três do caso plantado são poucas para estimar uma taxa. Não houve comparação com a versão anterior do kit nem com outro modelo.

@@ -3,6 +3,7 @@
 - Estado: [rascunho | pronto | desatualizado]
 - Revisão: [número]
 - Atualizado em: [AAAA-MM-DD]
+- Caminho completo: [gatilho que se aplica, em uma linha]
 - Origem: [pedido e fontes do produto; distinguir decisões de propostas]
 - Blueprint da funcionalidade — [blueprint.md](blueprint.md).
 

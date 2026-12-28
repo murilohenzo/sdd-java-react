@@ -312,3 +312,119 @@ describe('tela-reserva/TC-05 — CA-05: envio em andamento', () => {
     expect(screen.getByRole('button', { name: 'Reservar' })).toHaveAttribute('aria-disabled', 'false');
   });
 });
+
+describe('limpar-resultado-anterior/TC-01 — CA-01: resultado conhecido', () => {
+  it.each<[string, () => Response, RegExp]>([
+    ['confirmação', () => confirmation(3), /Reserva confirmada/],
+    ['recusa', () => rejection(409, 'INSUFFICIENT_STOCK'), /recusada/],
+  ])('%s: some ao enviar uma quantidade inválida e não volta ao corrigir', async (_scenario, answer, outcome) => {
+    fetchMock.mockResolvedValue(answer());
+    await submit('3');
+    await screen.findByText(outcome);
+
+    await submit('0');
+
+    expect(screen.queryByText(outcome)).not.toBeInTheDocument();
+    expect(quantityField()).toHaveAccessibleDescription(/número inteiro/);
+
+    await userEvent.clear(quantityField());
+    await userEvent.type(quantityField(), '2');
+
+    expect(quantityField()).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.queryByText(outcome)).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+});
+
+describe('limpar-resultado-anterior/TC-02 — CA-02: resultado desconhecido', () => {
+  it('mantém o aviso junto do erro do campo e repete a chave no reenvio', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce(confirmation(3, 200));
+    await submit('3');
+    await screen.findByRole('alert');
+
+    await submit('0');
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/Não foi possível saber se a reserva de 3 unidades/);
+    expect(quantityField()).toHaveAccessibleDescription(/número inteiro/);
+
+    await submit('3');
+    await screen.findByText(/já estava confirmada/);
+
+    const [uncertain, resent] = sentKeys();
+    expect(resent).toBe(uncertain);
+  });
+});
+
+describe('limpar-resultado-anterior/TC-03 — CA-03: envio repetido depois da confirmação', () => {
+  it('mantém a confirmação quando o campo está vazio e a descarta quando outra quantidade é inválida', async () => {
+    fetchMock.mockResolvedValue(confirmation(3));
+    await submit('3');
+    await screen.findByText(/Reserva confirmada/);
+
+    // The confirmation empties the field, so the second click of a double click submits an empty quantity.
+    await userEvent.click(screen.getByRole('button', { name: 'Reservar' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent(RESERVATION_ID);
+    expect(quantityField()).toHaveAccessibleDescription(/número inteiro/);
+    expect(fetchMock).toHaveBeenCalledOnce();
+
+    await submit('0');
+
+    expect(screen.queryByText(/Reserva confirmada/)).not.toBeInTheDocument();
+  });
+
+  it('descarta a recusa mesmo com o campo vazio', async () => {
+    fetchMock.mockResolvedValue(rejection(409, 'INSUFFICIENT_STOCK'));
+    await submit('3');
+    await screen.findByText(/recusada/);
+
+    await submit('');
+
+    expect(screen.queryByText(/recusada/)).not.toBeInTheDocument();
+  });
+});
+
+describe('validar-resposta-da-api/TC-01 — CA-01: recusa com status trocado', () => {
+  it.each([
+    [500, 'INSUFFICIENT_STOCK'],
+    [404, 'KEY_REUSED'],
+    [409, 'SKU_NOT_FOUND'],
+    [409, 'INVALID_REQUEST'],
+    [415, 'UNSUPPORTED_MEDIA_TYPE'],
+  ])('HTTP %i %s avisa a incerteza e repete a chave', async (status, code) => {
+    fetchMock.mockResolvedValueOnce(rejection(status, code)).mockResolvedValueOnce(confirmation(3, 200));
+
+    await submit('3');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Não foi possível saber/);
+
+    await submit('3');
+    await screen.findByText(/já estava confirmada/);
+
+    const [uncertain, resent] = sentKeys();
+    expect(resent).toBe(uncertain);
+  });
+});
+
+describe('validar-resposta-da-api/TC-02 — CA-02: confirmação fora do contrato', () => {
+  it.each<[string, () => Response]>([
+    ['status 202', () => confirmation(3, 202)],
+    ['quantidade acima de 32 bits', () => confirmation(2_147_483_648)],
+    ['código que não é UUID', () => Response.json({ id: 'abc', sku: 'DEMO-1', quantity: 3 }, { status: 201 })],
+    ['SKU fora do formato', () => Response.json({ id: RESERVATION_ID, sku: 'outro item', quantity: 3 }, { status: 201 })],
+    ['SKU com 41 caracteres', () => Response.json({ id: RESERVATION_ID, sku: 'A'.repeat(41), quantity: 3 }, { status: 201 })],
+  ])('%s: avisa a incerteza e repete a chave', async (_scenario, answer) => {
+    fetchMock.mockResolvedValueOnce(answer()).mockResolvedValueOnce(confirmation(3, 200));
+
+    await submit('3');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Não foi possível saber/);
+    expect(screen.queryByText(/confirmada/)).not.toBeInTheDocument();
+
+    await submit('3');
+    await screen.findByText(/já estava confirmada/);
+
+    const [uncertain, resent] = sentKeys();
+    expect(resent).toBe(uncertain);
+  });
+});

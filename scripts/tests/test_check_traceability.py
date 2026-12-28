@@ -559,6 +559,28 @@ class LightPathTest(unittest.TestCase):
         errors = checker.check_feature(full, self.root).errors
         self.assertTrue(any("TU-01 sem a funcionalidade" in error for error in errors), errors)
 
+    def test_history_is_not_evidence(self):
+        self.spec(LIGHT.replace("- TC-01 — PASSOU · `LogTest#logs`", "### Histórico\n\n- TC-01 — PASSOU · antigo"))
+        self.assertOnlyError("entrega 1.0 marcada sem '- TC-01 — PASSOU'")
+        self.spec(LIGHT + "\n### Histórico\n\n- CA-01 — FALHOU · antigo\n- Veredito: REPROVADO\n")
+        self.assertEqual([], self.report().errors, "com entrega aberta, o histórico não reprova")
+
+    def test_rejection_in_history_needs_a_later_verdict(self):
+        done = LIGHT.replace("- [ ] 2.0 — Conferência: MAN-01\n", "").replace("TC-01\n", "TC-01, MAN-01\n")
+        done += "- MAN-01 — PASSOU · roteiro\n"
+        history = "\n### Histórico\n\n- 2026-01-02 — Review: reprovado por D1 · `abc1234`\n"
+        self.spec(done + history)
+        self.assertOnlyError("o histórico tem reprovação")
+        self.spec(done + "\n### De-para — 2026-01-03\n\nVeredito: **APROVADO**\n" + history)
+        report = self.report()
+        self.assertEqual(([], []), (report.errors, report.warnings))
+
+    def test_superseded_rejection_belongs_in_history(self):
+        self.spec(LIGHT + "\nVeredito: **REPROVADO**\n\nVeredito: **APROVADO**\n")
+        report = self.report()
+        self.assertEqual([], report.errors)
+        self.assertTrue(any("já substituído" in warning for warning in report.warnings), report.warnings)
+
     def test_requirement_layer_only_warns(self):
         self.spec(LIGHT.replace("## Critérios", "- **RF-01** — Registrar.\n\n## Critérios"))
         report = self.report()

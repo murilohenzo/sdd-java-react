@@ -11,7 +11,7 @@ Este arquivo é o ponto de entrada. Use o perfil para fatos locais, rules para r
 
 ## Fluxo de especificação
 
-Para trabalho orientado por especificação, leia [spec-driven-development.md](.agents/rules/spec-driven-development.md). Os artefatos ficam em `tasks/prd-<slug>/`; não carregue outras funcionalidades sem necessidade.
+Para trabalho orientado por especificação, leia o núcleo do contrato em [spec-driven-development.md](.agents/rules/spec-driven-development.md) e, escolhido o caminho, só a regra dele: [leve](.agents/rules/sdd-light-path.md) ou [completo](.agents/rules/sdd-full-path.md). Os artefatos ficam em `tasks/prd-<slug>/`; não carregue outras funcionalidades sem necessidade.
 
 Escolha o caminho pelo contrato SDD: correção direta, caminho leve com um único `spec.md` ou caminho completo. Use o completo quando a mudança quebra contrato público, altera dados persistidos, concorrência ou segurança, envolve mais de um módulo, cria o primeiro frontend ou outro módulo ou exige ADR; o contrato define quando uma mudança aditiva de backend e frontend, ou um piloto local, cabe no leve. Se o usuário pedir outro caminho nesses casos, aponte a consequência e aguarde a decisão antes de começar.
 
@@ -55,6 +55,6 @@ Referências e exemplos são consultados sob demanda. Os arquivos em `.agents/ru
 
 ## Conclusão
 
-Entregue o resultado, arquivos alterados, validações executadas e limitações. Só marque tarefa concluída com os critérios e verificações exigidos atendidos; teste não executado não equivale a teste aprovado. Atualize os artefatos afetados sem reescrever histórico válido.
+Entregue o resultado, arquivos alterados, validações executadas e limitações. Só marque tarefa concluída com os critérios e verificações exigidos atendidos; teste não executado não equivale a teste aprovado. Atualize os artefatos afetados sem perder histórico válido; no `spec.md`, resuma o resultado substituído conforme a regra do caminho leve.
 
 Ao reutilizar este kit, recrie o perfil com [profile.example.md](.agents/project/profile.example.md). Comandos de manutenção estão no perfil; instruções de adoção estão no [README](README.md).

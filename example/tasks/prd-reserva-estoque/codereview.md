@@ -1,8 +1,8 @@
 # Revisão de código — Reserva de estoque
 
-- Data — 2026-11-20.
+- Data — 2026-11-20, com revalidação em 2026-12-28.
 - Base — commit `7cbc5ae` (revisão 2) e alterações da tarefa 3.0 em `example/`.
-- Referências — [PRD 2](prd.md), [TechSpec 3](techspec.md), [plano 3](tasks.md), [ADR 0001](../../docs/architecture/adr/0001-consistencia-em-memoria.md) e [ADR 0002](../../docs/architecture/adr/0002-ports-and-adapters.md).
+- Referências — [PRD 2](prd.md), [TechSpec 4](techspec.md), [plano 4](tasks.md), [ADR 0001](../../docs/architecture/adr/0001-consistencia-em-memoria.md) e [ADR 0002](../../docs/architecture/adr/0002-ports-and-adapters.md).
 - Veredito — **APROVADO**.
 
 ## Achados corrigidos
@@ -15,3 +15,7 @@
 `mvn -B -ntp -o verify` em `example/` passou com 32 testes, incluindo seis checks do ArchUnit 1.5.1. Uma classe compilada temporariamente no domínio com `@Service` produziu a falha de arquitetura esperada. Após removê-la, todos os checks passaram. [Regras compiladas](../../src/test/java/br/example/reservation/ArchitectureRulesTest.java) · [QA e MAN-01](qa.md)
 
 O escopo aprovado é o processo local com estado descartável. Os checks cobrem dependências e localização. A análise de responsabilidade única foi feita por inspeção das causas de mudança. A revisão 2 registrava o aceite funcional antes de o perfil hexagonal ser adotado.
+
+## Revalidação de 2026-12-28
+
+A TechSpec 4 acrescenta a resposta 415 e fixa JSON nas respostas. No código revisado aqui, `ReservationHttpErrors#reject` passou a aceitar headers e a ser usado também pelo advice do 415, e o controller e o `reject` declaram o tipo da resposta, para que o `Accept` não descarte o corpo. ARQ-01 passou. A mudança foi revisada em [codigo-midia-nao-suportada](../prd-codigo-midia-nao-suportada/codereview.md). O veredito **APROVADO** se mantém.

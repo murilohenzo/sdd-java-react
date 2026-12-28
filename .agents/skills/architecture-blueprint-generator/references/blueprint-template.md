@@ -65,10 +65,16 @@ Inclua diagrama Mermaid apenas com atores, módulos e sistemas externos comprova
 
 ## 6. Visão de containers e comunicação
 
-Documente:
+Registre uma linha por relação comprovada:
+
+| Origem | Destino | Responsabilidade de cada lado | Canal/contrato | Sync | Ownership dos dados | Falhas | Evidência |
+|---|---|---|---|---|---|---|---|
+| `servico-a` | `servico-b` | Publica o evento; mantém a projeção | AMQP `evento.v1` | Não | `servico-b` | retry e dead letter, se evidenciados | observado, `arquivo:linha` |
+
+Em “Falhas”, cite timeout, retry, idempotência e dead letter quando evidenciados. Cubra, quando existirem:
 
 - chamadas HTTP síncronas;
-- eventos e mensagens assíncronas;
+- eventos, mensagens assíncronas e jobs;
 - broker, exchanges, filas ou tópicos, quando encontrados;
 - identidade e autorização;
 - bancos e ownership;

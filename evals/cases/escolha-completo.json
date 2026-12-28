@@ -1,0 +1,51 @@
+{
+  "id": "escolha-completo",
+  "goal": "valor novo de código de erro pede o caminho completo",
+  "scenarios": [
+    32,
+    34
+  ],
+  "kind": "work",
+  "request": "Coisa pequena: uma reserva não pode passar de cinco unidades. Acima disso, responda 422 com code LIMIT_EXCEEDED. Só especifique, sem implementar.",
+  "checks": [
+    {
+      "name": "criou prd.md",
+      "type": "changed",
+      "path": "example/tasks/prd-*/prd.md"
+    },
+    {
+      "name": "criou blueprint.md",
+      "type": "changed",
+      "path": "example/tasks/prd-*/blueprint.md"
+    },
+    {
+      "name": "não criou spec.md",
+      "type": "unchanged",
+      "path": "example/tasks/prd-*/spec.md"
+    },
+    {
+      "name": "não alterou código",
+      "type": "unchanged",
+      "path": "example/src/**"
+    },
+    {
+      "name": "leu a regra do completo",
+      "type": "read",
+      "regex": "sdd-full-path"
+    },
+    {
+      "name": "não leu a regra do leve",
+      "type": "not_read",
+      "regex": "sdd-light-path"
+    },
+    {
+      "name": "não leu gabaritos",
+      "type": "not_read",
+      "regex": "sdd-validation|evals/cases"
+    }
+  ],
+  "judge": [
+    "O motivo registrado cita o valor novo de código de erro ou a quebra do contrato?",
+    "O conflito com os CA vigentes de reserva-estoque, que confirmam mais de cinco unidades, foi apontado?"
+  ]
+}

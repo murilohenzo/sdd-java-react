@@ -7,7 +7,7 @@ description: Cria ou atualiza TechSpec a partir de um PRD, com solução técnic
 
 ## Entrada e leitura
 
-Resolva o slug conforme [o contrato SDD](../../rules/spec-driven-development.md). Use o PRD pronto para desenho, o blueprint da funcionalidade e os ADRs pertinentes. Leia o perfil quando existir, a TechSpec existente e [o template](references/TEMPLATE.md). Aplique o tratamento de pré-requisitos da regra comum quando houver lacuna, inclusive a compatibilidade com PRDs anteriores ao blueprint.
+Leia [o contrato SDD](../../rules/spec-driven-development.md) e [o caminho completo](../../rules/sdd-full-path.md) e resolva o slug. Use o PRD pronto para desenho, o blueprint da funcionalidade e os ADRs pertinentes. Leia o perfil quando existir, a TechSpec existente e [o template](references/TEMPLATE.md). Aplique o tratamento de pré-requisitos da regra comum quando houver lacuna, inclusive a compatibilidade com PRDs anteriores ao blueprint.
 
 ## Procedimento
 

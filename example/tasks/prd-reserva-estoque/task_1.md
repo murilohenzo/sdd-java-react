@@ -15,3 +15,5 @@
 ## Execução
 
 Na revisão 2, TC-01 a TC-04 e TU-01/TU-02 passaram em `mvn -B -ntp verify` com diretório `example/`. MAN-01 passou em duas inicializações sucessivas do JAR. A [tarefa 3.0](task_3.md) revalidou o contrato e transferiu o acesso exclusivo ao adaptador em memória. Consulte os [resultados vigentes](qa.md#aceite-verificado).
+
+Em 2026-12-28, as respostas passaram a ser JSON com qualquer `Accept`, conforme a TechSpec 4. TC-05 passou em `ReservationAcceptHeaderTest` (6 casos, todos reprovados antes da correção) e TC-02 ganhou dois casos de tamanho.
