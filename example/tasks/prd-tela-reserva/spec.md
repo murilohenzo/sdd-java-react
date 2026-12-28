@@ -1,17 +1,17 @@
 # Spec — Tela de reserva de estoque
 
 - Estado: pronto
-- Atualizado em: 2026-12-23
+- Atualizado em: 2026-12-28
 - Caminho leve: mudança full stack aditiva; a tela nova consome `POST /reservations` sem alterar API, contrato, dados ou concorrência, no mesmo repositório e com a mesma equipe. Consumidores conferidos: os testes do módulo e o roteiro do README. Sem ADR: é um piloto local e reversível, sem publicação nem autenticação, e a stack não obriga telas futuras.
 
 ## Objetivo e limites
 
-Quem reserva estoque hoje precisa montar a chamada HTTP. A tela recebe a quantidade, envia e mostra a confirmação ou o motivo da recusa. Ficam fora escolha de SKU, consulta de saldo, histórico, autenticação e publicação fora de loopback. Saldo, idempotência e códigos de erro continuam garantidos por [reserva-estoque](../prd-reserva-estoque/prd.md).
+Quem reserva estoque hoje precisa montar a chamada HTTP. A tela recebe a quantidade, envia e mostra a confirmação ou o motivo da recusa. Ficam fora escolha de SKU, consulta de saldo, histórico, autenticação e publicação fora de loopback. Saldo, idempotência e códigos de erro continuam garantidos por [reserva-estoque](../prd-reserva-estoque/prd.md). Em 2026-12-28, o CA-02 passou a nomear os códigos, sem mudar de sentido, porque o contrato ganhou [um quinto](../prd-codigo-midia-nao-suportada/prd.md), que a tela não provoca.
 
 ## Critérios de aceitação
 
 - **CA-01** — Dada uma quantidade com saldo, quando a pessoa envia, então a tela mostra a quantidade, o SKU e o código da reserva devolvidos pela API e limpa o campo.
-- **CA-02** — Dada uma recusa com um dos quatro códigos do contrato, quando a resposta chega, então a tela mostra em português o motivo próprio daquele código e mantém a quantidade digitada.
+- **CA-02** — Dada uma recusa com `INVALID_REQUEST`, `SKU_NOT_FOUND`, `KEY_REUSED` ou `INSUFFICIENT_STOCK`, quando a resposta chega, então a tela mostra em português o motivo próprio daquele código e mantém a quantidade digitada.
 - **CA-03** — Dada uma quantidade que não seja um inteiro de 1 a 2147483647 escrito só com algarismos, quando a pessoa envia, então o campo mostra o erro e recebe o foco, e nenhuma requisição é feita.
 - **CA-04** — Dado um envio sem resposta reconhecível (falha de rede, dez segundos sem resposta ou corpo fora do contrato), quando ele termina, então a tela avisa que não sabe se a reserva foi feita, e reenviar a mesma quantidade na mesma página não reserva duas vezes, mesmo depois de outros envios, enquanto a API não reiniciar ([ADR 0001](../../docs/architecture/adr/0001-consistencia-em-memoria.md)). Com o armazenamento da aba disponível, vale também depois de recarregar no mesmo endereço. Se a reserva já existia, a tela diz isso.
 - **CA-05** — Dado um envio em andamento, quando a pessoa tenta enviar de novo, então a tela indica que está enviando e não faz outra requisição.
@@ -36,7 +36,7 @@ Premissas: larguras de 360 px e 1280 px, porque o projeto não define outras; pr
 | ID | CA | Cenário e resultado esperado | Implementação incorreta reprovada |
 | --- | --- | --- | --- |
 | TC-01 | CA-01 | A API devolve 201 com quantidade diferente da digitada, e 200; a tela mostra os dados devolvidos, limpa o campo e envia rota, cabeçalhos e corpo do contrato. | Mostrar o valor digitado, tratar 200 como erro ou enviar a quantidade como texto |
-| TC-02 | CA-02 | Cada código do contrato mostra seu motivo e mantém a quantidade. | Mensagem única para toda recusa |
+| TC-02 | CA-02 | Cada um dos códigos do CA-02 mostra seu motivo e mantém a quantidade. | Mensagem única para toda recusa |
 | TC-03 | CA-03 | Vazio, zero, negativo, decimal, exponencial, espaços, texto e 2147483648 são recusados no campo sem requisição; 1 e 2147483647 são enviados. | Converter com `Number()` sem conferir o formato, aceitando `1e3` |
 | TC-04 | CA-04 | Falha de rede, tempo esgotado, 500, código desconhecido e 201 fora do contrato avisam a incerteza e repetem a chave no reenvio; outra quantidade usa outra chave sem descartar a pendente, que também sobrevive a recarregar a página, inclusive durante o envio; a resposta definitiva a descarta. Sem armazenamento da aba, o envio funciona. A espera termina em dez segundos. | Gerar chave a cada envio, guardar só a última, apagar todas ao confirmar uma, nunca descartá-la, depender do armazenamento ou esperar sem prazo |
 | TC-05 | CA-05 | Com a resposta pendente, Enter e clique não geram segunda requisição. | Só mudar a aparência do botão |
@@ -82,7 +82,7 @@ Veredito: **APROVADO COM RESSALVAS**. Verificação independente do código da s
 
 Assertividade: 6 de 6 CA declarados aprovados. Falsos aprovados: 0. Fora de escopo: 0. Falsos positivos: 0. O verificador usou 124 mil tokens em 7 minutos.
 
-- **DP-01 — melhoria** (CA-04) — `frontend/src/api/reservations.ts:28-39,59-68`: a tela não confere o par status e código nem o limite da quantidade. Um 500 com `INSUFFICIENT_STOCK` aparece como recusa e descarta a chave; um 201 com `quantity: 99999999999` aparece como confirmação. A API atual não emite essas respostas, e a spec não diz se elas são “corpo fora do contrato”.
+- **DP-01 — melhoria** (CA-04) — `frontend/src/api/reservations.ts:28-39,59-68`: a tela não confere o par status e código nem o limite da quantidade. Um 500 com `INSUFFICIENT_STOCK` aparece como recusa e descarta a chave; um 201 com `quantity: 99999999999` aparece como confirmação. A API atual não emite essas respostas, e a spec não diz se elas são “corpo fora do contrato”. Tratado em 2026-12-28 por [validar-resposta-da-api](../prd-validar-resposta-da-api/spec.md); este de-para não cobre essa mudança.
 - **DP-02 — melhoria** — aberto desde o primeiro review, como M2 (`frontend/src/ReservationScreen.tsx:22-28`): com o campo inválido, o resultado anterior continua na tela. Tratado em 2026-12-28 por [limpar-resultado-anterior](../prd-limpar-resultado-anterior/spec.md), que mantém só o aviso de resultado desconhecido; este de-para não cobre essa mudança.
 
 Não verificado: leitor de tela, zoom de texto, aba duplicada, outros navegadores e aparelho físico.

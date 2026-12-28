@@ -1,3 +1,5 @@
+import { MAX_QUANTITY } from '../quantity';
+
 export type Reservation = {
   id: string;
   sku: string;
@@ -10,15 +12,21 @@ export type ReservationRequest = {
   quantity: number;
 };
 
-const REJECTION_CODES = ['INVALID_REQUEST', 'SKU_NOT_FOUND', 'KEY_REUSED', 'INSUFFICIENT_STOCK'] as const;
+export type RejectionCode = 'INVALID_REQUEST' | 'SKU_NOT_FOUND' | 'KEY_REUSED' | 'INSUFFICIENT_STOCK';
 
-export type RejectionCode = (typeof REJECTION_CODES)[number];
+/** A code only proves the rejection when it comes with the status the contract pairs it with. */
+const REJECTION_CODES_BY_STATUS: Partial<Record<number, readonly RejectionCode[]>> = {
+  400: ['INVALID_REQUEST'],
+  404: ['SKU_NOT_FOUND'],
+  409: ['KEY_REUSED', 'INSUFFICIENT_STOCK'],
+};
 
 export type ReservationAnswer =
   | { status: 'confirmed'; reservation: Reservation; alreadyExisted: boolean }
   | { status: 'rejected'; code: RejectionCode };
 
 const TIMEOUT_IN_MS = 10_000;
+const SKU_FORMAT = /^[A-Z0-9-]{1,40}$/;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -31,10 +39,11 @@ function isReservation(value: unknown): value is Reservation {
     typeof value.id === 'string' &&
     UUID.test(value.id) &&
     typeof value.sku === 'string' &&
-    value.sku !== '' &&
+    SKU_FORMAT.test(value.sku) &&
     typeof value.quantity === 'number' &&
     Number.isInteger(value.quantity) &&
-    value.quantity > 0
+    value.quantity > 0 &&
+    value.quantity <= MAX_QUANTITY
   );
 }
 
@@ -56,14 +65,16 @@ export async function postReservation({ key, sku, quantity }: ReservationRequest
   });
   const body = await readBody(response);
 
-  if (response.ok && isReservation(body)) {
+  if ((response.status === 201 || response.status === 200) && isReservation(body)) {
     // The contract answers 200, not 201, when this key had already been confirmed.
     return { status: 'confirmed', reservation: body, alreadyExisted: response.status === 200 };
   }
 
-  const code = isRecord(body) ? REJECTION_CODES.find((known) => known === body.code) : undefined;
+  const code = isRecord(body)
+    ? REJECTION_CODES_BY_STATUS[response.status]?.find((known) => known === body.code)
+    : undefined;
 
-  if (response.ok || code === undefined) {
+  if (code === undefined) {
     throw new Error(`Resposta inesperada da API de reservas: HTTP ${response.status}`);
   }
 

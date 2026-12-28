@@ -1,4 +1,5 @@
-const MAX_QUANTITY = 2_147_483_647;
+/** Largest quantity in the API contract: a signed 32-bit integer. */
+export const MAX_QUANTITY = 2_147_483_647;
 
 /** Reads a quantity the API accepts: a positive 32-bit integer. */
 export function parseQuantity(text: string): number | undefined {

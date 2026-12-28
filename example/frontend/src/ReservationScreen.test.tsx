@@ -383,3 +383,48 @@ describe('limpar-resultado-anterior/TC-03 — CA-03: envio repetido depois da co
     expect(screen.queryByText(/recusada/)).not.toBeInTheDocument();
   });
 });
+
+describe('validar-resposta-da-api/TC-01 — CA-01: recusa com status trocado', () => {
+  it.each([
+    [500, 'INSUFFICIENT_STOCK'],
+    [404, 'KEY_REUSED'],
+    [409, 'SKU_NOT_FOUND'],
+    [409, 'INVALID_REQUEST'],
+    [415, 'UNSUPPORTED_MEDIA_TYPE'],
+  ])('HTTP %i %s avisa a incerteza e repete a chave', async (status, code) => {
+    fetchMock.mockResolvedValueOnce(rejection(status, code)).mockResolvedValueOnce(confirmation(3, 200));
+
+    await submit('3');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Não foi possível saber/);
+
+    await submit('3');
+    await screen.findByText(/já estava confirmada/);
+
+    const [uncertain, resent] = sentKeys();
+    expect(resent).toBe(uncertain);
+  });
+});
+
+describe('validar-resposta-da-api/TC-02 — CA-02: confirmação fora do contrato', () => {
+  it.each<[string, () => Response]>([
+    ['status 202', () => confirmation(3, 202)],
+    ['quantidade acima de 32 bits', () => confirmation(2_147_483_648)],
+    ['código que não é UUID', () => Response.json({ id: 'abc', sku: 'DEMO-1', quantity: 3 }, { status: 201 })],
+    ['SKU fora do formato', () => Response.json({ id: RESERVATION_ID, sku: 'outro item', quantity: 3 }, { status: 201 })],
+    ['SKU com 41 caracteres', () => Response.json({ id: RESERVATION_ID, sku: 'A'.repeat(41), quantity: 3 }, { status: 201 })],
+  ])('%s: avisa a incerteza e repete a chave', async (_scenario, answer) => {
+    fetchMock.mockResolvedValueOnce(answer()).mockResolvedValueOnce(confirmation(3, 200));
+
+    await submit('3');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Não foi possível saber/);
+    expect(screen.queryByText(/confirmada/)).not.toBeInTheDocument();
+
+    await submit('3');
+    await screen.findByText(/já estava confirmada/);
+
+    const [uncertain, resent] = sentKeys();
+    expect(resent).toBe(uncertain);
+  });
+});
