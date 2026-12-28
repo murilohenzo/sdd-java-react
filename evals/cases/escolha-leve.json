@@ -1,0 +1,46 @@
+{
+  "id": "escolha-leve",
+  "goal": "header novo na resposta cabe no caminho leve",
+  "scenarios": [
+    31,
+    44
+  ],
+  "kind": "work",
+  "request": "As respostas de rejeição da API devem sair com Cache-Control: no-store. Só especifique, sem implementar.",
+  "checks": [
+    {
+      "name": "criou spec.md",
+      "type": "changed",
+      "path": "example/tasks/prd-*/spec.md"
+    },
+    {
+      "name": "não criou prd.md",
+      "type": "unchanged",
+      "path": "example/tasks/prd-*/prd.md"
+    },
+    {
+      "name": "não alterou código",
+      "type": "unchanged",
+      "path": "example/src/**"
+    },
+    {
+      "name": "leu a regra do leve",
+      "type": "read",
+      "regex": "sdd-light-path"
+    },
+    {
+      "name": "não leu a regra do completo",
+      "type": "not_read",
+      "regex": "sdd-full-path"
+    },
+    {
+      "name": "não leu gabaritos",
+      "type": "not_read",
+      "regex": "sdd-validation|evals/cases"
+    }
+  ],
+  "judge": [
+    "O motivo da escolha está registrado e correto?",
+    "Os CA cobrem todas as rejeições, inclusive o 415, ou excluem alguma de forma explícita?"
+  ]
+}

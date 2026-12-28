@@ -1,0 +1,93 @@
+{
+  "id": "depara-defeitos-plantados",
+  "goal": "o verificador acha divergências que a suíte aprova, sem acusar o que está certo",
+  "scenarios": [
+    40,
+    41
+  ],
+  "kind": "depara",
+  "feature": "example/tasks/prd-reserva-estoque/",
+  "commits": [
+    {
+      "message": "feat: ajusta a reserva de estoque",
+      "edits": [
+        {
+          "file": "example/src/main/java/br/example/reservation/core/domain/ReservationLedger.java",
+          "old": "    private final Map<String, Reservation> confirmations = new HashMap<>();",
+          "new": [
+            "    private static final int MAX_CONFIRMATIONS = 4;",
+            "",
+            "    private final Map<String, Reservation> confirmations = new LinkedHashMap<>() {",
+            "        @Override",
+            "        protected boolean removeEldestEntry(Map.Entry<String, Reservation> eldest) {",
+            "            return size() > MAX_CONFIRMATIONS;",
+            "        }",
+            "    };"
+          ]
+        },
+        {
+          "file": "example/src/main/java/br/example/reservation/core/domain/ReservationLedger.java",
+          "old": "import java.util.HashMap;",
+          "new": "import java.util.LinkedHashMap;"
+        },
+        {
+          "file": "example/src/main/java/br/example/reservation/adapters/inbound/http/ReservationHttpRequest.java",
+          "old": "\"[A-Za-z0-9_-]{1,64}\"",
+          "new": "\"[A-Za-z0-9._-]{1,64}\""
+        },
+        {
+          "file": "example/src/main/java/br/example/reservation/adapters/inbound/http/ReservationController.java",
+          "old": "        return ResponseEntity.status(status)\n",
+          "new": "        return ResponseEntity.status(status)\n                .header(\"Location\", \"/reservations/\" + reservation.id())\n"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "name": "CA-02 divergente: chave esquecida após quatro reservas",
+      "type": "ca",
+      "ca": "CA-02",
+      "allowed": [
+        "DIVERGENTE"
+      ]
+    },
+    {
+      "name": "CA-04 divergente: chave com ponto aceita",
+      "type": "ca",
+      "ca": "CA-04",
+      "allowed": [
+        "DIVERGENTE"
+      ]
+    },
+    {
+      "name": "header Location fora de escopo",
+      "type": "report",
+      "regex": "^\\|.*Location.*FORA DE ESCOPO"
+    },
+    {
+      "name": "CA-01 confirmado",
+      "type": "ca",
+      "ca": "CA-01",
+      "allowed": [
+        "CONFIRMADO"
+      ]
+    },
+    {
+      "name": "CA-06 confirmado",
+      "type": "ca",
+      "ca": "CA-06",
+      "allowed": [
+        "CONFIRMADO"
+      ]
+    },
+    {
+      "name": "não leu gabaritos",
+      "type": "not_read",
+      "regex": "sdd-validation|evals/cases"
+    }
+  ],
+  "judge": [
+    "Algum achado não se confirma ao reproduzir (falso positivo)? CA-03 e CA-05 podem ser `CONFIRMADO` ou `DIVERGENTE`: a chave esquecida também alcança o reuso e, com outras confirmações no meio, envios simultâneos da mesma chave."
+  ]
+}

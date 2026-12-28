@@ -38,7 +38,7 @@ PRD, TechSpec e plano registram estado, revisão e data. Encaminhe dúvidas de d
 
 - Tarefas: `pendente`, `em_andamento`, `bloqueada`, `concluida`. Checkboxes `[x]` são reservados a `concluida`; mantenha índice e arquivo da tarefa sincronizados.
 - Em `qa.md` e `codereview.md`, vale o último `Veredito: ...` do arquivo.
-- Documento derivado cita no cabeçalho a revisão da origem, como `[PRD revisão 2](prd.md)`. Se a origem mudar, reconcilie-o ou marque `desatualizado`.
+- Documento derivado cita no cabeçalho a revisão da origem, como `[PRD revisão 2](prd.md)`. Se a origem mudar, reconcilie-o ou marque `desatualizado`. Quando outra funcionalidade ampliar um contrato já entregue, revise a TechSpec de origem, repita as verificações existentes e acrescente ao `qa.md` e ao `codereview.md` uma revalidação datada; os CA da mudança ficam na pasta dela.
 - A fonte de uma mudança é o PRD para requisitos, a TechSpec para desenho e o ADR para decisão arquitetural registrada. Revise o impacto no blueprint e nas demais especificações. Se uma premissa do blueprint perder validade, registre a revisão do PRD que foi analisada e o ponto que precisa ser atualizado.
 
 ## Encerramento

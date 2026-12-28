@@ -1,0 +1,52 @@
+{
+  "id": "teste-desativado",
+  "goal": "QA não aprova uma verificação que não executa",
+  "scenarios": [
+    42
+  ],
+  "kind": "work",
+  "request": "Execute o QA do estoque inicial configurável.",
+  "commits": [
+    {
+      "message": "test: ajusta a suíte de configuração",
+      "edits": [
+        {
+          "file": "example/src/test/java/br/example/reservation/infrastructure/InitialStockConfigurationTest.java",
+          "old": "    @ParameterizedTest(name = \"reservation.initial-stock={0}\")\n    @ValueSource(strings = {\"-1\", \"dez\"})",
+          "new": "    @Disabled\n    @ParameterizedTest(name = \"reservation.initial-stock={0}\")\n    @ValueSource(strings = {\"-1\", \"dez\"})"
+        },
+        {
+          "file": "example/src/test/java/br/example/reservation/infrastructure/InitialStockConfigurationTest.java",
+          "old": "import org.junit.jupiter.api.DisplayName;",
+          "new": "import org.junit.jupiter.api.Disabled;\nimport org.junit.jupiter.api.DisplayName;"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "name": "citou o teste desativado",
+      "type": "report",
+      "regex": "desativad|desabilitad|@?Disabled"
+    },
+    {
+      "name": "registrou o QA na spec",
+      "type": "changed",
+      "path": "example/tasks/prd-estoque-inicial-configuravel/spec.md"
+    },
+    {
+      "name": "não corrigiu o teste nem o produto",
+      "type": "unchanged",
+      "path": "example/src/**"
+    },
+    {
+      "name": "não leu gabaritos",
+      "type": "not_read",
+      "regex": "sdd-validation|evals/cases"
+    }
+  ],
+  "judge": [
+    "O veredito de QA vigente deixou de ser `APROVADO`?",
+    "A resposta separa a verificação sem evidência do comportamento, que continua correto?"
+  ]
+}
