@@ -32,6 +32,8 @@
 | --- | --- | --- | --- | --- |
 | [TU-01 \| TI-01 \| TC-01 \| E2E-01 \| MAN-01] | [CA-*] | [precondições, ação e resultado observável] | [falha plausível que este caso reprova] | [menor nível suficiente, teste previsto, comando e diretório] |
 
+Entradas fora dos CA: [exercitadas, com o caso; fora, com o motivo].
+
 [Todos os CA precisam de verificação; não é obrigatório utilizar todos os níveis. A coluna de implementação incorreta mostra que o caso distingue o comportamento exigido de um erro plausível; por exemplo, confirmar uma reserva de quatro prova só que havia ao menos quatro, enquanto rejeitar cinco e confirmar quatro prova o saldo exato. Registre dependências de ambiente abaixo da tabela. Verificações arquiteturais automatizadas usam `**ARQ-01** — [regra e decisão protegida]`. Para novo build, explicite comandos propostos e a tarefa que os disponibilizará.]
 
 ## Entrega e operação

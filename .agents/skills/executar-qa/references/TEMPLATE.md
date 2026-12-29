@@ -21,7 +21,7 @@ Uma linha como a acima por CA, lida pelo checker, e o detalhe:
 
 ## De-para — [AAAA-MM-DD]
 
-[Somente quando houve verificação independente: veredito, declarado e confirmado por CA, assertividade, falsos aprovados, mudanças fora de escopo, falsos positivos, achados e limitações.]
+[No caminho completo, a seção é exigida. Veredito, linha `- Critérios conferidos: CA-01 1a2b3c4d`, declarado e confirmado por CA, assertividade, falsos aprovados, mudanças fora de escopo, falsos positivos, achados e limitações. Sem delegação, registre `NÃO EXECUTADO`, quem aceitou e o motivo.]
 
 ## Fechamento da rastreabilidade
 

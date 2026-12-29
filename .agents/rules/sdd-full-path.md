@@ -44,3 +44,5 @@ PRD, TechSpec e plano registram estado, revisão e data. Encaminhe dúvidas de d
 ## Encerramento
 
 Ao encerrar uma entrega SDD completa, reconcilie review e QA com o PRD e o plano. Confira referências sem origem, CA sem evidência atual e trabalho em aberto. Verifique também se mudanças materiais no desenho foram refletidas no blueprint e nas decisões vinculadas. Se houver obrigação pendente, corrija dentro do escopo autorizado, reabra a tarefa afetada ou acrescente uma entrega rastreável e repita as verificações pertinentes.
+
+Por fim, execute `python scripts/check_traceability.py --final tasks/prd-<slug>`, quando disponível. Sem `--final`, falta de review, QA ou de-para é só aviso, porque a etapa ainda pode estar por vir; com ele, é erro.

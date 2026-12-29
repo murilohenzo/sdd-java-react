@@ -39,9 +39,16 @@ Recognized formats (see .agents/rules/sdd-full-path.md and sdd-light-path.md):
 - disabled tests (``@Disabled``, ``describe.skip`` ...) and comments are not evidence.
 - ``--results`` reads JUnit XML (Surefire, Gradle or ``vitest --reporter=junit``) and
   requires a passing test case for each automated verification of a completed task.
+- closing the full path: with every task completed, codereview.md and qa.md must exist and
+  qa.md must have a verdict and a ``De-para`` section. What is missing is a warning, or an
+  error with ``--final``. An approved qa.md needs ``- CA-01 — PASSOU · ...`` for every CA.
+- ``- Critérios conferidos: CA-01 1a2b3c4d, ...``, recorded with a de-para, holds the
+  fingerprint of each CA text that was checked; ``--fingerprints`` prints the line. A CA
+  that changed later cannot stay in a completed delivery.
 """
 
 import argparse
+import hashlib
 import os
 import re
 import xml.etree.ElementTree as ElementTree
@@ -87,6 +94,9 @@ ACCEPTANCE_LINE = re.compile(rf"^\s*[-*]\s+(?:Aceite d[eo]\s+)?\**({CA})\**\s*(?
 VERDICT_LINE = re.compile(
     r"^\s*(?:[-*]\s+)?\**Veredito\b[^—–:]*(?:—|–|:)\s*\**(APROVADO COM RESSALVAS|APROVADO|REPROVADO|BLOQUEADO)\b"
 )
+DEPARA_HEADING = re.compile(r"^#{2,}\s+.*\bDe-para\b", re.I)
+CONFERRED_LINE = re.compile(r"^\s*[-*]\s+Critérios conferidos\s*(?:—|–|:)\s*(.*)$", re.I)
+CONFERRED = re.compile(rf"({CA})\s+`?([0-9a-f]{{8}})\b")
 REVISION_FIELD = re.compile(r"^\s*[-*]\s+Revisão\s*(?:—|–|:|-)\s*\**(\d+)\b", re.I)
 WRONG_IMPLEMENTATION = re.compile(r"implementação incorreta", re.I)
 CELL = re.compile(r"(?<!\\)\|")
@@ -112,6 +122,9 @@ class Report:
 
     def warn(self, where, message):
         self.warnings.append(f"{where}: {message}")
+
+    def pending(self, where, message, final):
+        (self.error if final else self.warn)(where, message)
 
 
 def lines_of(path):
@@ -143,6 +156,23 @@ def parse_prd(path, report, until=None):
             refs = CA_REFS_PAREN.match(line) or CA_REFS_DASH.match(line)
             criteria[key] = (number, ids(REQ, refs.group(1)) if refs else [])
     return requirements, criteria
+
+
+def fingerprints(path, until=None):
+    """Map each CA to a short hash of its text, ignoring emphasis and line wrapping."""
+    texts, current = {}, None
+    for line in lines_of(path)[:until]:
+        match = CA_DEF.match(line)
+        if match:
+            current = match.group(1) if match.group(1) not in texts else None
+            if current:
+                texts[current] = [line]
+        elif not re.match(r"^\s+[^\s*-]", line):
+            current = None
+        elif current:
+            texts[current].append(line)
+    return {key: hashlib.sha256(" ".join(" ".join(value).replace("*", "").split()).encode("utf-8")).hexdigest()[:8]
+            for key, value in texts.items()}
 
 
 def parse_techspec(path, report):
@@ -366,7 +396,7 @@ def cases_of(key, slug, citations, cases, bare):
     return selected
 
 
-def check_feature(feature, root, test_dirs=None, cases=None):
+def check_feature(feature, root, test_dirs=None, cases=None, final=False):
     report = Report(feature.relative_to(root).as_posix() if feature.is_relative_to(root) else str(feature))
     if (feature / "spec.md").is_file():
         check_light(feature, root, test_dirs, cases, report)
@@ -473,12 +503,18 @@ def check_feature(feature, root, test_dirs=None, cases=None):
         for name in FULL_PATH_FILES:
             if state_of(feature / name) == "desatualizado":
                 report.warn(name, "desatualizado com todas as tarefas concluidas; reconcilie antes de encerrar")
+    all_done = bool(tasks) and len(done) == len(tasks)
     for name in ("codereview.md", "qa.md"):
         path = feature / name
         if path.is_file():
             outcome = read_outcome(lines_of(path), name)
-            check_verdict(outcome, bool(tasks) and len(done) == len(tasks), report)
+            check_verdict(outcome, all_done, report)
             check_acceptance(outcome, criteria, verifications, verification_tasks, done, report)
+            check_conferred(outcome, fingerprints(prd_path), verifications, verification_tasks, done, report)
+        elif all_done:
+            report.pending(name, "ausente com todas as tarefas concluidas; a funcionalidade ainda não está validada", final)
+    if all_done and (feature / "qa.md").is_file():
+        check_closing(read_outcome(lines_of(feature / "qa.md"), "qa.md"), criteria, final, report)
     pending_tests = sorted(
         key for key, owners in verification_tasks.items()
         if key.startswith(AUTOMATED) and key in verifications and owners & done
@@ -556,6 +592,7 @@ def check_light(feature, root, test_dirs, cases, report):
     for number, verdict in outcome.superseded:
         report.warn(f"spec.md:{number}", f"veredito {verdict} já substituído; resuma a passagem em '### Histórico'")
     check_acceptance(outcome, criteria, verifications, owners, checked, report)
+    check_conferred(outcome, fingerprints(path, until=start), verifications, owners, checked, report)
 
     pending_tests = sorted(key for key in done if key.startswith(AUTOMATED))
     check_tests(feature, root, test_dirs, cases, verifications, pending_tests, "spec.md", report)
@@ -568,6 +605,8 @@ class Outcome:
     verdict: tuple | None  # (line, verdict)
     acceptance: dict  # CA -> (line, state)
     superseded: list = field(default_factory=list)  # rejections followed by an approval
+    conferred: dict = field(default_factory=dict)  # CA -> (line, fingerprint)
+    depara: int | None = None  # line of the last independent check
 
 
 def read_outcome(lines, name, offset=0):
@@ -581,6 +620,11 @@ def read_outcome(lines, name, offset=0):
         match = ACCEPTANCE_LINE.match(line)
         if match:
             outcome.acceptance[match.group(1)] = (number, match.group(2))
+        if DEPARA_HEADING.match(line):
+            outcome.depara = number
+        match = CONFERRED_LINE.match(line)
+        if match:
+            outcome.conferred.update({key: (number, value) for key, value in CONFERRED.findall(match.group(1))})
     if verdicts:
         outcome.verdict = verdicts[-1]
         if outcome.verdict[1].startswith("APROVADO"):
@@ -599,6 +643,37 @@ def check_verdict(outcome, all_done, report):
         report.warn(f"{outcome.file}:{line}", "último veredito é BLOQUEADO com todas as entregas concluídas")
 
 
+def responsible_for(key, verifications, owners):
+    return set().union(*(owners.get(ref, set()) for ref, (_, refs) in verifications.items() if key in refs))
+
+
+def check_closing(outcome, criteria, final, report):
+    """With every task completed, the full path still needs an independent check and a verdict on every CA."""
+    if not outcome.verdict:
+        report.pending(outcome.file, "sem veredito com todas as tarefas concluidas", final)
+    if outcome.depara is None:
+        report.pending(outcome.file, "sem seção 'De-para'; registre a verificação independente ou a passagem "
+                                     "NÃO EXECUTADO aceita pelo usuário", final)
+    if outcome.verdict and outcome.verdict[1].startswith("APROVADO"):
+        for key in sorted(criteria):
+            state = outcome.acceptance.get(key, (None, None))[1]
+            if state != "PASSOU":
+                report.error(f"{outcome.file}:{outcome.verdict[0]}",
+                             f"veredito {outcome.verdict[1]} sem '- {key} — PASSOU'" + (f"; está {state}" if state else ""))
+
+
+def check_conferred(outcome, current, verifications, owners, done, report):
+    """A CA that changed after its independent check cannot stay in a completed delivery."""
+    if outcome.depara and not outcome.conferred:
+        report.warn(f"{outcome.file}:{outcome.depara}", "De-para sem 'Critérios conferidos'; mudança posterior em um CA "
+                                                        "não será percebida")
+    for key, (line, value) in sorted(outcome.conferred.items()):
+        responsible = responsible_for(key, verifications, owners)
+        if key in current and current[key] != value and responsible and responsible <= done:
+            report.error(f"{outcome.file}:{line}", f"{key} mudou depois do de-para (era {value}, agora {current[key]}); "
+                                                   f"reabra {', '.join(sorted(responsible))} e repita a verificação")
+
+
 def check_acceptance(outcome, criteria, verifications, owners, done, report):
     """A criterion recorded as failed needs at least one open task among those that verify it."""
     for key, (line, state) in sorted(outcome.acceptance.items()):
@@ -606,7 +681,7 @@ def check_acceptance(outcome, criteria, verifications, owners, done, report):
         if key not in criteria:
             report.error(where, f"resultado cita {key}, que não existe na especificação")
             continue
-        responsible = set().union(*(owners.get(ref, set()) for ref, (_, refs) in verifications.items() if key in refs))
+        responsible = responsible_for(key, verifications, owners)
         if state == "FALHOU" and responsible and responsible <= done:
             report.error(where, f"{key} está FALHOU, mas {', '.join(sorted(responsible))} está concluída; "
                                 "reabra a entrega ou registre a revalidação")
@@ -782,6 +857,10 @@ def main(argv=None):
                         help="diretório de testes (repetível); padrão: testes de todos os módulos do componente")
     parser.add_argument("--results", type=Path, action="append",
                         help="relatório JUnit XML ou pasta com relatórios (repetível); exige resultado por verificação")
+    parser.add_argument("--final", action="store_true",
+                        help="no caminho completo, trata validação pendente como erro; use ao encerrar e no CI")
+    parser.add_argument("--fingerprints", action="store_true",
+                        help="só imprime a linha 'Critérios conferidos' de cada funcionalidade, para registrar no de-para")
     args = parser.parse_args(argv)
     missing = [str(path) for path in args.results or [] if not path.exists()]
     if missing:
@@ -792,10 +871,16 @@ def main(argv=None):
     if not features:
         print("Nenhuma funcionalidade tasks/prd-* encontrada.")
         return 0
+    if args.fingerprints:
+        for feature in features:
+            source = next((feature / name for name in ("spec.md", "prd.md") if (feature / name).is_file()), None)
+            values = ", ".join(f"{key} {value}" for key, value in fingerprints(source).items()) if source else "nenhum"
+            print(f"{feature.name}\n- Critérios conferidos: {values}")
+        return 0
     tests = [path.resolve() for path in args.tests] if args.tests else None
     total_errors = 0
     for feature in features:
-        report = check_feature(feature, root, tests, cases)
+        report = check_feature(feature, root, tests, cases, args.final)
         for error in report.errors:
             print(f"ERRO {report.feature}/{error}")
         for warning in report.warnings:
