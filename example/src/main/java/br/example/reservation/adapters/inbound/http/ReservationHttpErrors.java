@@ -1,6 +1,7 @@
 package br.example.reservation.adapters.inbound.http;
 
 import br.example.reservation.core.domain.ReservationRejected;
+import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -16,9 +17,16 @@ class ReservationHttpErrors {
 
     private static final Logger LOG = LoggerFactory.getLogger(ReservationHttpErrors.class);
 
-    @ExceptionHandler({ReservationHttpRequest.InvalidRequest.class, HttpMessageNotReadableException.class})
+    @ExceptionHandler(ReservationHttpRequest.InvalidRequest.class)
     ResponseEntity<ApiError> invalidRequest() {
         return reject(HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ResponseEntity<ApiError> unreadableBody(HttpServletRequest request) {
+        ResponseEntity<ApiError> response = invalidRequest();
+        UnreadableBodyFilter.remember(request, response.getBody());
+        return response;
     }
 
     @ExceptionHandler(ReservationRejected.class)

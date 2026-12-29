@@ -1,9 +1,9 @@
 # Tarefas — Reserva de estoque
 
 - Estado — pronto.
-- Revisão — 4.
-- Atualizado em — 2026-12-28.
-- Origem — [PRD revisão 2](prd.md) e [TechSpec revisão 4](techspec.md), que corrige a resposta da entrega 1.0 com `Accept` sem JSON.
+- Revisão — 5.
+- Atualizado em — 2026-12-29.
+- Origem — [PRD revisão 2](prd.md) e [TechSpec revisão 5](techspec.md), que corrige a resposta da entrega 1.0 quando a conexão não entrega o corpo inteiro.
 
 ## Entregas
 
@@ -15,7 +15,7 @@
 
 - RF-01 → CA-01 → TC-01 / TC-05 / TU-01 → 1.0.
 - RF-02 → CA-02 / CA-03 → TC-01 / TC-05 / TU-01 → 1.0.
-- RF-03 → CA-04 → TC-02 / TC-03 / TC-04 / TC-05 / TU-02 → 1.0.
+- RF-03 → CA-04 → TC-02 / TC-03 / TC-04 / TC-05 / TC-06 / TU-02 → 1.0.
 - RNF-01 → CA-05 → TU-04 / TU-05 → 2.0.
 - RNF-02 → CA-06 → MAN-01 → 1.0.
 

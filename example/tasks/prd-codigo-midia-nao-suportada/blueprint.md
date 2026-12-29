@@ -1,7 +1,7 @@
 # Blueprint da funcionalidade — Código de erro na resposta 415 da reserva
 
-- PRD analisado — [PRD revisão 3](prd.md).
-- Atualizado em — 2026-12-28.
+- PRD analisado — [PRD revisão 4](prd.md).
+- Atualizado em — 2026-12-29.
 - Referências — código em `54eecd6`, [contrato vigente](../prd-reserva-estoque/techspec.md#contrato), [ADR 0001](../../docs/architecture/adr/0001-consistencia-em-memoria.md) e [ADR 0002](../../docs/architecture/adr/0002-ports-and-adapters.md). Não há perfil local, blueprint macro nem OpenAPI.
 
 ## Arquitetura observada

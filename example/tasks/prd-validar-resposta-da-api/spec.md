@@ -47,6 +47,7 @@ Review e QA separados não foram feitos.
 
 Veredito: **APROVADO**. Passagem por outro agente em contexto novo, em cópia sem histórico do Git nem esta seção, antes de o caso do código `abc` ser acrescentado; o código de produção é o mesmo.
 
+- Critérios conferidos: CA-01 e9a41491, CA-02 d23415ad
 - CA-01 — PASSOU · TC-01 e 100 pares inválidos de status e código; no Edge, com a API real, uma reserva respondida como 500 `INSUFFICIENT_STOCK` foi reenviada com a mesma chave e não debitou de novo.
 - CA-02 — PASSOU · TC-02 e variações de status, quantidade, SKU e código; no Edge, uma confirmação trocada para 202 e depois para SKU inválido manteve a chave, e o saldo final fechou em dez unidades.
 

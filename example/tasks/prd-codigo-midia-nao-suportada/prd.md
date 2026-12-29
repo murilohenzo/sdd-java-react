@@ -1,8 +1,8 @@
 # PRD — Código de erro na resposta 415 da reserva
 
 - Estado: pronto
-- Revisão: 3
-- Atualizado em: 2026-12-28
+- Revisão: 4
+- Atualizado em: 2026-12-29
 - Origem: decisão pendente apontada no de-para de [reserva-estoque](../prd-reserva-estoque/techspec.md#contrato) e pedido do usuário em 2026-12-28 para aplicá-la.
 - Caminho completo: `UNSUPPORTED_MEDIA_TYPE` é um valor novo de código de erro no contrato público, o que o [contrato SDD](../../../.agents/rules/spec-driven-development.md#escolha-do-caminho) não considera aditivo.
 - Blueprint da funcionalidade — [blueprint.md](blueprint.md).
@@ -14,8 +14,8 @@ Quem chama `POST /reservations` identifica o motivo de uma rejeição pelo campo
 ## Escopo e exclusões
 
 - Incluído: a resposta 415 quando falta o `Content-Type`.
-- Incluído: a resposta 415 quando o `Content-Type` não é aceito (D1) e o log dessa rejeição (D2).
-- Fora do escopo: aceitar outros formatos além de JSON, mudar o status 415, dar `code` a outros erros, como rota inexistente ou método não permitido, e mudar a tela de reserva (D3). Também fica fora o `multipart` que o servidor não consegue ler, por falta de `boundary`, corpo truncado ou tamanho acima do limite: ele responde 500 ou 413 antes de escolher a operação, e já era assim.
+- Incluído: a resposta 415 quando o `Content-Type` não é aceito (D1), inclusive `multipart` com corpo ilegível, e o log dessa rejeição (D2).
+- Fora do escopo: aceitar outros formatos além de JSON, mudar o status 415, dar `code` a outros erros, como rota inexistente ou método não permitido, e mudar a tela de reserva (D3).
 
 ## Requisitos
 
@@ -50,6 +50,8 @@ Premissas:
 Reconciliado na implementação: a tabela do contrato na [TechSpec de reserva-estoque](../prd-reserva-estoque/techspec.md#contrato) e os CA de [log-rejeicoes](../prd-log-rejeicoes/spec.md#critérios-de-aceitação) e [tela-reserva](../prd-tela-reserva/spec.md#critérios-de-aceitação) que falavam em “quatro códigos do contrato” e agora os nomeiam.
 
 ## Alterações desta revisão
+
+Revisão 4: o `multipart` ilegível volta ao escopo e recebe o 415. A API deixou de interpretar esse formato, porque a falha de leitura gravava parte do corpo no log, contra o CA-02 de [log-rejeicoes](../prd-log-rejeicoes/spec.md#critérios-de-aceitação). Critérios não mudaram.
 
 Revisão 3: a exceção do `multipart` ilegível, encontrada no de-para, passa a constar do escopo. Requisitos e critérios não mudaram.
 

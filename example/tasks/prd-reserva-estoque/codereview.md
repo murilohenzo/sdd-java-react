@@ -1,8 +1,8 @@
 # Revisão de código — Reserva de estoque
 
-- Data — 2026-11-20, com revalidação em 2026-12-28.
+- Data — 2026-11-20, com revalidações até 2026-12-29.
 - Base — commit `7cbc5ae` (revisão 2) e alterações da tarefa 3.0 em `example/`.
-- Referências — [PRD 2](prd.md), [TechSpec 4](techspec.md), [plano 4](tasks.md), [ADR 0001](../../docs/architecture/adr/0001-consistencia-em-memoria.md) e [ADR 0002](../../docs/architecture/adr/0002-ports-and-adapters.md).
+- Referências — [PRD 2](prd.md), [TechSpec 5](techspec.md), [plano 5](tasks.md), [ADR 0001](../../docs/architecture/adr/0001-consistencia-em-memoria.md) e [ADR 0002](../../docs/architecture/adr/0002-ports-and-adapters.md).
 - Veredito — **APROVADO**.
 
 ## Achados corrigidos
@@ -19,3 +19,7 @@ O escopo aprovado é o processo local com estado descartável. Os checks cobrem 
 ## Revalidação de 2026-12-28
 
 A TechSpec 4 acrescenta a resposta 415 e fixa JSON nas respostas. No código revisado aqui, `ReservationHttpErrors#reject` passou a aceitar headers e a ser usado também pelo advice do 415, e o controller e o `reject` declaram o tipo da resposta, para que o `Accept` não descarte o corpo. ARQ-01 passou. A mudança foi revisada em [codigo-midia-nao-suportada](../prd-codigo-midia-nao-suportada/codereview.md). O veredito **APROVADO** se mantém.
+
+## Revalidação de 2026-12-29
+
+A TechSpec 5 acrescenta `UnreadableBodyFilter`, que só atua no redirecionamento de erro do Tomcat e só quando `ReservationHttpErrors` já decidiu a rejeição; os demais erros seguem no tratamento padrão. ARQ-01 passou com três pacotes a mais liberados para o adaptador HTTP, e a direção das dependências não mudou. Revisão feita por quem implementou; a conferência independente está no [QA](qa.md). O veredito **APROVADO** se mantém.

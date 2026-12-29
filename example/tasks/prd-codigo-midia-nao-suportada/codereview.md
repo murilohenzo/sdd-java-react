@@ -1,8 +1,8 @@
 # Revisão de código — Código de erro na resposta 415 da reserva
 
-- Data: 2026-12-28
+- Data: 2026-12-28, com revalidação em 2026-12-29
 - Base e código revisado: `54eecd6` com as mudanças locais em `example/src/`
-- Specs de referência: [PRD revisão 3](prd.md), [TechSpec revisão 2](techspec.md), [tarefas revisão 2](tasks.md) e [ADR 0002](../../docs/architecture/adr/0002-ports-and-adapters.md)
+- Specs de referência: [PRD revisão 4](prd.md), [TechSpec revisão 3](techspec.md), [tarefas revisão 3](tasks.md) e [ADR 0002](../../docs/architecture/adr/0002-ports-and-adapters.md)
 - Veredito: APROVADO
 
 Revisão feita por quem implementou; a conferência independente é o de-para do [QA](qa.md).
@@ -23,4 +23,8 @@ Nenhum em aberto. O advice sem limite de controller trata uma única exceção, 
 
 ## Limitações e próximo passo
 
-O `multipart` ilegível continua respondendo 500 ou 413, fora do escopo do PRD.
+Nenhuma pendência.
+
+## Revalidação de 2026-12-29
+
+A revisão 3 da TechSpec desliga a leitura de `multipart` por configuração, sem código novo nesta funcionalidade. `mvn -o -f example/pom.xml -B -ntp verify` na raiz passou com 101 testes. O veredito se mantém.

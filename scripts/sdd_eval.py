@@ -65,10 +65,10 @@ def apply_edit(repo, edit):
     if "append" in edit:
         text = text.rstrip("\n") + "\n\n" + text_of(edit["append"]) + "\n"
     else:
-        old = text_of(edit["old"])
+        old = text_of(edit["old"] if "old" in edit else edit["cut_from"])
         if text.count(old) != 1:
             raise SystemExit(f"{edit['file']}: o trecho a trocar aparece {text.count(old)} vezes; atualize o caso.\n{old}")
-        text = text.replace(old, text_of(edit["new"]))
+        text = text.replace(old, text_of(edit["new"])) if "old" in edit else text[:text.index(old)].rstrip("\n") + "\n"
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
