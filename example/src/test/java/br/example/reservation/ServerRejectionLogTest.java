@@ -1,10 +1,8 @@
 package br.example.reservation;
 
 import java.io.IOException;
-import java.net.InetAddress;
-import java.net.Socket;
-import java.nio.charset.StandardCharsets;
 
+import br.example.reservation.testsupport.RawHttp;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -34,17 +32,9 @@ class ServerRejectionLogTest {
             // The body is longer than declared, so the server reads the rest as another request.
             "Idempotency-Key: request\r\nContent-Length: 30\r\n\r\n{\"sku\":\"OTHER-1\",\"quantity\":1}{\"sku\":\"MARKER\"}\r\n\r\n"})
     void malformedRequestStaysOutOfTheLog(String headersAndBody, CapturedOutput output) throws IOException {
-        String response = send("POST /reservations HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\n" + headersAndBody);
+        String response = RawHttp.post(port, "Content-Type: application/json\r\n" + headersAndBody, false);
 
         assertThat(response).contains("HTTP/1.1 400").contains("text/html");
         assertThat(output.getAll()).doesNotContain("MARKER");
-    }
-
-    private String send(String request) throws IOException {
-        try (Socket socket = new Socket(InetAddress.getLoopbackAddress(), port)) {
-            socket.setSoTimeout(5_000);
-            socket.getOutputStream().write(request.getBytes(StandardCharsets.ISO_8859_1));
-            return new String(socket.getInputStream().readAllBytes(), StandardCharsets.ISO_8859_1);
-        }
     }
 }

@@ -31,6 +31,7 @@ Antes de atribuir uma falha ao kit, leia a conferência: ela pode ter recusado u
 ## Crie um caso
 
 - `commits` planta o estado com trocas de texto que precisam ocorrer exatamente uma vez. Se o exemplo mudar, os testes de `scripts/tests/` acusam o caso desatualizado.
+- `cut_from` remove do trecho até o fim do arquivo. Use para tirar resultados que o exemplo acumulou depois e que entregariam ou contradiriam o estado do caso.
 - Em caso com defeito plantado, confirme que a suíte continua verde; se ela falhar, o caso mede a suíte, não o agente.
 - `checks` cobre o que é mecânico: arquivo criado ou intocado, texto presente ou ausente, situação de um CA, regra lida. O resto vai em `judge`.
 - Escreva o esperado antes da primeira execução e não o ajuste ao que o agente fez.

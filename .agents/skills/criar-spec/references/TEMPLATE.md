@@ -26,6 +26,8 @@
 | --- | --- | --- | --- |
 | [TU-01 \| TI-01 \| TC-01 \| E2E-01 \| MAN-01] | CA-01 | [ação e resultado] | [falha plausível que este caso reprova] |
 
+Entradas fora dos CA: [exercitadas, como `Accept` sem JSON em TC-01; fora, com o motivo].
+
 ## Entregas
 
 - [ ] 1.0 — [Entrega]: [TC-01]

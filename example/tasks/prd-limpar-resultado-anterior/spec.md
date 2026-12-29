@@ -54,6 +54,7 @@ Review e QA separados não foram feitos. Não verificado: leitor de tela, outros
 
 Veredito: **APROVADO**. Segunda passagem, por outro agente em contexto novo, sobre o mesmo código, em cópia sem histórico do Git nem esta seção. Os 39 testes da tela e os 51 da API passaram, e MAN-01 foi refeito no Edge sem janela com a API real.
 
+- Critérios conferidos: CA-01 24dfccc4, CA-02 be186371, CA-03 5437aefc
 - CA-01 — PASSOU · TC-01 e MAN-01; também com `-1`, espaço, `abc`, `2147483648` e `1.5`, depois de uma recusa 404 e de um replay 200.
 - CA-02 — PASSOU · TC-02 e MAN-01; o aviso resiste a quatro envios inválidos seguidos, e reenviar uma quantidade já processada não reserva de novo.
 - CA-03 — PASSOU · TC-03 e MAN-01; 204 envios duplos, com intervalos de 0 a 200 ms, fizeram uma requisição cada e mantiveram o código visível.

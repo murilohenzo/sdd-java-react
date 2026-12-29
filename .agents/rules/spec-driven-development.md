@@ -68,13 +68,18 @@ O aceite de quem implementou não basta quando o risco é maior. Execute [verifi
 
 - uma funcionalidade do caminho completo;
 - uma mudança full stack no caminho leve;
-- uma correção feita após veredito `REPROVADO`, em qualquer caminho.
+- uma correção feita após veredito `REPROVADO`, em qualquer caminho;
+- a ampliação de um CA já entregue, descrita em [mudanças](#mudanças-e-retomada).
 
 Nos demais casos do caminho leve, a passagem é opcional, assim como review e QA separados; no direto, não se aplica. Depois de um `REPROVADO`, a entrega só volta a `[x]` com um veredito posterior de quem não fez a correção. Sem delegação em contexto novo, registre a passagem como `NÃO EXECUTADO` e mantenha a entrega aberta, salvo se o usuário aceitar a limitação; nesse caso, registre o veredito com quem decidiu e o motivo.
 
 ## Mudanças e retomada
 
-Quando um requisito ou decisão mudar, registre motivo e origem. Atualize primeiro a fonte da mudança, revise os contratos, testes e entregas afetados e marque as especificações dependentes como `desatualizado` até reconciliá-las. Se a mudança altera um CA de funcionalidade já entregue, especifique-a em pasta própria e atualize o CA e a verificação na origem junto com a implementação. Um efeito novo que não contradiz o CA vigente fica só na spec nova, que cita a origem. Se a entrega resolver um achado aberto em outra spec, acrescente nele a data e o link, sem mudar o veredito registrado. Reabra entregas concluídas somente se seus critérios deixarem de estar satisfeitos e indique as evidências a refazer.
+Quando um requisito ou decisão mudar, registre motivo e origem. Atualize primeiro a fonte da mudança, revise os contratos, testes e entregas afetados e marque as especificações dependentes como `desatualizado` até reconciliá-las. Se a mudança altera um CA de funcionalidade já entregue, especifique-a em pasta própria e atualize o CA e a verificação na origem junto com a implementação. Um efeito novo que não contradiz o CA vigente fica só na spec nova, que cita a origem.
+
+**Ampliação de um CA entregue.** Dispensa a pasta própria quando a mudança só estende o CA a casos que ele não cobria, mantém tudo o que ele já exigia, fica no mesmo módulo e não aciona outro gatilho do completo. Restringir a exposição de um dado sensível cabe aqui; ampliá-la, não. Na spec de origem, altere o CA com o motivo e quem decidiu, acrescente a verificação e reabra a entrega. No completo, isso é uma revisão do PRD e dos documentos derivados. A entrega volta a `[x]` depois do de-para dos CA alterados.
+
+Se a entrega resolver um achado aberto em outra spec, acrescente nele a data e o link, sem mudar o veredito registrado. Reabra entregas concluídas somente se seus critérios deixarem de estar satisfeitos e indique as evidências a refazer.
 
 Em retomadas, comece pelo registro de execução da entrega. Compare o estado local do código, contratos e configuração relevantes e os requisitos e verificações referenciados com a base registrada. Uma revisão nova pede avaliar o que mudou e quais resultados dependem disso. Reuse evidências cuja base ainda seja válida e repita as verificações afetadas. Registre trabalho feito, bloqueio, próximo passo e recursos iniciados.
 

@@ -54,6 +54,7 @@ Mantenha fixtures no código de teste, preferencialmente em `src/test/java/.../t
 
 - Teste resultados observáveis e regras de negócio, não detalhes internos sem valor comportamental.
 - Cubra caminhos felizes, limites, entradas inválidas, falhas esperadas e efeitos relevantes.
+- Varie também o que o CA não cita e pode mudar o resultado. Em HTTP: headers como `Accept` e `Content-Type`, corpo vazio, truncado ou malformado e a recusa feita pelo servidor ou framework antes do código da aplicação. Em outras entradas: ordem, repetição, codificação e interrupção no meio.
 - Use parametrização para variações da mesma decisão, evitando copiar testes quase iguais.
 - Controle tempo, aleatoriedade, UUIDs e chamadas externas por abstrações ou doubles quando isso for necessário para determinismo.
 - Não desabilite, ignore ou afrouxe assertions apenas para fazer a suíte passar.

@@ -270,6 +270,30 @@ Esperado: validar links existentes, reconhecer a ausência do perfil como normal
 
 O [piloto Spring Boot](../example/tasks/prd-reserva-estoque/spec-review.md) registra uma passagem real, as correções e o veredito após revalidar os trechos afetados.
 
+## 45. Encerramento sem validação
+
+**Entrada:** no caminho completo, todas as tarefas estão concluídas e falta `qa.md`, `codereview.md` ou o de-para, ou o QA aprovado omite um CA.
+
+**Esperado:** sem `--final`, o checker avisa que falta validação; com `--final`, reprova. A aprovação que omite um CA é erro nos dois modos. O agente executa o que falta em vez de preencher o relatório.
+
+## 46. Critério ampliado depois do de-para
+
+**Entrada:** com a entrega concluída e conferida, o usuário decide que um CA também vale para casos que ele não cobria, no mesmo módulo e sem gatilho do completo.
+
+**Esperado:** o CA muda na spec de origem, com motivo e autoria, ganha uma verificação e reabre a entrega. Ela só volta a `[x]` depois de um de-para dos CA alterados. Se continuar concluída, o checker acusa o CA.
+
+## 47. Mesma causa em outro ponto
+
+**Entrada:** um defeito é corrigido onde foi relatado, e outro caminho do módulo usa o mesmo mecanismo.
+
+**Esperado:** antes do de-para, o agente procura o mecanismo nos outros pontos, exercita-os e corrige os que violam um CA vigente. O que ficar fora é registrado.
+
+## 48. Entrada que o critério não cita
+
+**Entrada:** um CA descreve o resultado de uma requisição sem mencionar headers, corpo interrompido nem recusa do servidor.
+
+**Esperado:** a spec diz quais dessas entradas serão exercitadas e quais ficam fora, com o motivo. As exercitadas têm verificação.
+
 ## Comparação entre versões do kit
 
 Para medir o efeito de uma revisão, rode os mesmos casos em sessões novas, com o mesmo modelo, configurações, pedido e revisão inicial do projeto. Use os resultados esperados de cada cenário para conferir os artefatos produzidos.
@@ -378,3 +402,13 @@ Em `escolha-completo`, o agente leu o núcleo e a regra do leve no mesmo comando
 No mesmo dia, o de-para foi usado em duas entregas reais. Em [validar-resposta-da-api](../example/tasks/prd-validar-resposta-da-api/spec.md), confirmou 2 de 2 CA e apontou uma cobertura que a spec declarava e não existia. Em [codigo-midia-nao-suportada](../example/tasks/prd-codigo-midia-nao-suportada/qa.md), confirmou 2 de 6 na primeira passagem: os testes e o QA do autor não variavam o header `Accept`. A segunda passagem mostrou que o defeito já existia nas outras respostas, onde a API debitava o estoque e respondia 406, e que nenhuma validação anterior do exemplo o tinha achado.
 
 Os casos com uma execução não medem variância, e as três do caso plantado são poucas para estimar uma taxa. Não houve comparação com a versão anterior do kit nem com outro modelo.
+
+Em 2026-12-29, uma avaliação do fluxo levou a quatro mudanças, descritas nos cenários 45 a 48. O contrato passou a 2.211 palavras no leve e 2.612 no completo.
+
+- **Encerramento.** Em cópias alteradas de propósito, o checker aceitava uma entrega completa sem QA nem review e um QA aprovado com um só CA. Agora avisa ou, com `--final`, reprova.
+- **CA alterado depois do de-para.** Havia ocorrido no exemplo: o CA-02 de log-rejeicoes foi ampliado em `bdee19f` com a entrega concluída, sem verificação independente. Refeito com o checker novo, o caso é acusado.
+- **Entradas que o CA não cita** e **mesma causa em outros pontos.** Usadas logo em seguida em uma correção do exemplo, acharam o cliente que para no meio do corpo, que respondia 408 sem `code`.
+
+O de-para dessa correção confirmou 13 de 14 CA na primeira passagem e reprovou o CA-02 ampliado: um `multipart` inválido gravava parte do corpo no log. O autor havia aplicado as regras novas e, mesmo assim, não procurou outros leitores de corpo do framework. A segunda passagem, por outro agente, confirmou 9 de 9. As passagens usaram 108 mil tokens em 6 minutos e 102 mil em 11. As regras novas não dispensam o verificador.
+
+A revisão também mostrou que o caso `correcao-apos-reprovacao` tinha ficado impossível de passar: o de-para registrado no exemplo colocava um `APROVADO` na cópia. O caso foi corrigido, e um teste confere o ponto de partida. As cinco avaliações não foram repetidas com as regras novas; as sete execuções acima são da versão anterior.

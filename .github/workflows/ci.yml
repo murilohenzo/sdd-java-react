@@ -85,4 +85,4 @@ jobs:
           path: results
       # O checker compara a data do relatório com a do teste, e o checkout é posterior à execução.
       - run: find results -type f -exec touch {} +
-      - run: python scripts/check_traceability.py --results results
+      - run: python scripts/check_traceability.py --final --results results

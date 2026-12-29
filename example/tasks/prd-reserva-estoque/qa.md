@@ -1,8 +1,8 @@
 # QA — Reserva de estoque
 
-- Data — 2026-11-20, com revalidação em 2026-12-28.
+- Data — 2026-11-20, com revalidações até 2026-12-29.
 - Base — implementação da tarefa 3.0 em `example/`, Java 21.0.12, Maven 3.9.16 e Spring Boot 3.5.10.
-- Referências — [PRD 2](prd.md), [TechSpec 4](techspec.md), [plano 4](tasks.md), [ADR 0001](../../docs/architecture/adr/0001-consistencia-em-memoria.md) e [ADR 0002](../../docs/architecture/adr/0002-ports-and-adapters.md).
+- Referências — [PRD 2](prd.md), [TechSpec 5](techspec.md), [plano 5](tasks.md), [ADR 0001](../../docs/architecture/adr/0001-consistencia-em-memoria.md) e [ADR 0002](../../docs/architecture/adr/0002-ports-and-adapters.md).
 - Veredito — **APROVADO**.
 
 ## Aceite verificado
@@ -57,3 +57,24 @@ Defeito encontrado e corrigido — com `Accept` que exclui JSON, a API debitava 
 - De-para, por outro agente em contexto novo — CA-01 a CA-04 **confirmados** depois da correção, sem achado bloqueador. CA-05 e CA-06 ficaram fora dessa passagem e se apoiam nos testes e no MAN-01 acima.
 
 Veredito — **APROVADO** para o PRD 2 e a TechSpec 4.
+
+## Revalidação de 2026-12-29
+
+Defeito encontrado e corrigido — quando a conexão não entregava o corpo inteiro, o Tomcat trocava a resposta da API pela página de erro dele, 400 ou 408 sem `code`, contra o contrato. TC-06 falhava antes da correção. Os CA não mudaram.
+
+- `mvn -o -f example/pom.xml -B -ntp verify` na raiz, Java 21.0.12 — **PASSOU** · `BUILD SUCCESS`, 101 testes, zero falhas ou skips.
+- MAN-01 — **PASSOU** · os PIDs 27928 e 21648 escutaram só em `127.0.0.1:18501`. Cada um retornou 201/200/409, com ids diferentes: `37dd56d6-0253-4e41-b8b4-b8194b10e741` e `5e4d226e-e58d-4b92-978b-95742989ec8b`. Os dois foram encerrados. SHA-256 do JAR — `28c7674e076b63b8c79b0176100e3d2d3a9e9c6b6d43031f4b3fe657bbfd46a8`.
+
+### De-para — 2026-12-29
+
+Veredito: **APROVADO**. Um agente em contexto novo confirmou os seis CA. Depois dele, só duas propriedades de leitura de corpo do Spring mudaram, e outro agente conferiu de novo o CA-04, o único que elas poderiam afetar.
+
+- Critérios conferidos: CA-01 89153e44, CA-02 4a4d24c3, CA-03 6fcabf47, CA-04 b82fbc40, CA-05 b80dba23, CA-06 991d654a
+- CA-01 — PASSOU · TC-01, TC-05 e TU-01; depois de seis unidades, cinco são recusadas e quatro confirmadas.
+- CA-02 — PASSOU · TC-01, TC-05 e TU-01; replays intercalados de duas chaves mantiveram os ids.
+- CA-03 — PASSOU · TC-01 e TU-01; a chave recusada por saldo continua livre para outra quantidade.
+- CA-04 — PASSOU · TC-02 a TC-06 e TU-02; depois de todas as recusas, reservar dez unidades respondeu 201.
+- CA-05 — PASSOU · TU-04 e TU-05; 24 requisições HTTP simultâneas deixaram exatamente quatro unidades.
+- CA-06 — PASSOU · MAN-01, refeito também pelo agente.
+
+Assertividade: 6 de 6 CA declarados aprovados. Fora de escopo: 0. Falsos positivos: 0.

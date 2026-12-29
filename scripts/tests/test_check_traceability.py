@@ -329,13 +329,70 @@ class ReserveTest {{
         self.write("qa.md", "- Veredito: REPROVADO\n- CA-02 — FALHOU · dobro\n")
         self.assertError("CA-02 está FALHOU, mas 2.0 está concluída")
         self.write("qa.md", "- Veredito: REPROVADO\n- CA-02 — FALHOU · dobro\n\n## Revalidação\n\n"
-                            "- Veredito: **APROVADO COM RESSALVAS**\n- Aceite do CA-02 — PASSOU\n")
+                            "- Veredito: **APROVADO COM RESSALVAS**\n- CA-01 — PASSOU\n- Aceite do CA-02 — PASSOU\n")
         self.assertEqual([], self.report().errors)
 
     def test_blocked_verdict_warns(self):
         self.close_all()
         self.write("qa.md", "- Veredito: BLOQUEADO\n")
         self.assertReported("BLOQUEADO", self.report().warnings)
+
+    QA = ("# QA\n\n## De-para — 2026-01-02\n\nVeredito: APROVADO\n\n- Critérios conferidos: {prints}\n"
+          "- CA-01 — PASSOU · ok\n- CA-02 — PASSOU · ok\n")
+
+    def prints(self):
+        return ", ".join(f"{key} {value}" for key, value in checker.fingerprints(self.feature / "prd.md").items())
+
+    def close_and_validate(self):
+        self.close_all()
+        self.write("codereview.md", "# Review\n\n- Veredito: APROVADO\n")
+        self.write("qa.md", self.QA.format(prints=self.prints()))
+
+    def final(self):
+        return checker.check_feature(self.feature, self.root, final=True)
+
+    def test_closing_needs_review_qa_and_independent_check(self):
+        self.assertEqual([], self.final().errors, "com tarefa aberta, não há o que encerrar")
+        self.close_all()
+        report = self.report()
+        self.assertEqual([], report.errors)
+        for name in ("codereview.md", "qa.md"):
+            self.assertReported(f"{name}: ausente com todas as tarefas concluidas", report.warnings)
+            self.assertReported(f"{name}: ausente com todas as tarefas concluidas", self.final().errors)
+        self.close_and_validate()
+        self.assertEqual(([], []), (self.final().errors, self.final().warnings))
+        self.write("qa.md", self.QA.format(prints=self.prints()).replace("De-para", "Aceite").replace("Veredito: APROVADO", ""))
+        self.assertReported("sem veredito", self.final().errors)
+        self.assertReported("sem seção 'De-para'", self.final().errors)
+
+    def test_approval_covers_every_criterion(self):
+        self.close_and_validate()
+        text = (self.feature / "qa.md").read_text(encoding="utf-8")
+        self.write("qa.md", text.replace("- CA-02 — PASSOU · ok\n", ""))
+        self.assertError("veredito APROVADO sem '- CA-02 — PASSOU'")
+        self.write("qa.md", text.replace("- CA-02 — PASSOU", "- CA-02 — NÃO EXECUTADO"))
+        self.assertError("sem '- CA-02 — PASSOU'; está NÃO EXECUTADO")
+
+    def test_criterion_changed_after_the_independent_check(self):
+        self.close_and_validate()
+        self.write("prd.md", PRD.replace("então uma falha.", "então ambas falham."))
+        errors = self.report().errors
+        self.assertEqual(1, len(errors), errors)
+        self.assertIn("CA-02 mudou depois do de-para", errors[0])
+        self.assertIn("reabra 2.0", errors[0])
+        self.write("tasks.md", TASKS)
+        self.write("task_2.md", "# Tarefa 2.0\n- Estado: pendente\n")
+        self.assertEqual([], self.report().errors, "com a entrega reaberta, a mudança está em andamento")
+        self.close_all()
+        self.write("qa.md", (self.feature / "qa.md").read_text(encoding="utf-8") + f"\n## De-para — 2026-01-03\n\n- Critérios conferidos: {self.prints()}\n")
+        self.assertEqual([], self.report().errors, "vale a última conferência")
+
+    def test_fingerprint_ignores_wrapping_and_emphasis(self):
+        before = self.prints()
+        self.write("prd.md", PRD.replace("quando duas reservas", "**quando**\n  duas reservas").replace("## Crit", "Texto.\n\n## Crit"))
+        self.assertEqual(before, self.prints())
+        self.write("prd.md", PRD + "  E responde em 10 ms.\n")
+        self.assertNotEqual(before, self.prints())
 
     def test_derived_documents_follow_current_revisions(self):
         prd = PRD.replace("# PRD\n", "# PRD\n- Estado: pronto\n- Revisão — 2.\n\n## Requisitos\n")
@@ -573,7 +630,20 @@ class LightPathTest(unittest.TestCase):
         self.assertOnlyError("o histórico tem reprovação")
         self.spec(done + "\n### De-para — 2026-01-03\n\nVeredito: **APROVADO**\n" + history)
         report = self.report()
-        self.assertEqual(([], []), (report.errors, report.warnings))
+        self.assertEqual([], report.errors)
+        self.assertEqual(1, len(report.warnings), report.warnings)
+        self.assertIn("De-para sem 'Critérios conferidos'", report.warnings[0])
+
+    def test_light_criterion_changed_after_the_independent_check(self):
+        prints = checker.fingerprints(self.feature / "spec.md")
+        checked = LIGHT + ("\n### De-para — 2026-01-03\n\nVeredito: **APROVADO**\n\n- Critérios conferidos: "
+                           + ", ".join(f"{key} {value}" for key, value in prints.items()) + "\n")
+        self.spec(checked)
+        self.assertEqual(([], []), (self.report().errors, self.report().warnings))
+        self.spec(checked.replace("então registra o código.", "então registra o código e a hora."))
+        self.assertOnlyError("CA-01 mudou depois do de-para")
+        self.spec(checked.replace("a chave não aparece", "a chave e o corpo não aparecem"))
+        self.assertEqual([], self.report().errors, "a entrega do CA-02 está aberta")
 
     def test_superseded_rejection_belongs_in_history(self):
         self.spec(LIGHT + "\nVeredito: **REPROVADO**\n\nVeredito: **APROVADO**\n")

@@ -1,8 +1,8 @@
 # TechSpec — Reserva de estoque
 
 - Estado — pronto.
-- Revisão — 4.
-- Atualizado em — 2026-12-28.
+- Revisão — 5.
+- Atualizado em — 2026-12-29.
 - Origem — [PRD revisão 2](prd.md), [blueprint](blueprint.md), [ADR 0001](../../docs/architecture/adr/0001-consistencia-em-memoria.md) e [ADR 0002](../../docs/architecture/adr/0002-ports-and-adapters.md).
 
 ## Contexto e componentes
@@ -13,6 +13,7 @@ O componente começou greenfield e usa Java 21, Spring Boot 3.5.10, Maven e Spri
 - `ReserveStockService` implementa `ReserveStock` e chama `ReservationStore` para aplicar a operação com acesso exclusivo.
 - `InMemoryReservationStore` controla a sincronização. `ReservationConfiguration` compõe o caso de uso, o armazenamento e a carga inicial.
 - `ReservationController` recebe a requisição e entrega o DTO HTTP de resposta. `ReservationHttpRequest` valida o protocolo e o JSON. `ReservationHttpErrors` traduz rejeições para status e códigos públicos.
+- `UnreadableBodyFilter` devolve a rejeição já decidida quando o Tomcat a descarta porque a conexão falhou durante a leitura do corpo.
 
 ## Contrato
 
@@ -25,7 +26,7 @@ O componente começou greenfield e usa Java 21, Spring Boot 3.5.10, Maven e Spri
 | Chave confirmada com outros dados | 409 | `code: KEY_REUSED` |
 | SKU válido desconhecido | 404 | `code: SKU_NOT_FOUND` |
 | Quantidade superior ao saldo | 409 | `code: INSUFFICIENT_STOCK` |
-| Chave ausente/inválida ou corpo JSON inválido | 400 | `code: INVALID_REQUEST` |
+| Chave ausente/inválida, corpo JSON inválido ou corpo que a conexão não entrega inteiro | 400 | `code: INVALID_REQUEST` |
 | `Content-Type` ausente ou não aceito | 415 | `code: UNSUPPORTED_MEDIA_TYPE` |
 
 Todas essas respostas são JSON, qualquer que seja o header `Accept`.
@@ -45,11 +46,14 @@ Os casos automatizados são executáveis via `mvn -B -ntp verify` em `example/`.
 | TC-03 | CA-04 | SKU válido desconhecido produz 404 `SKU_NOT_FOUND`. |
 | TC-04 | CA-04 | Quantidade acima do saldo produz 409 `INSUFFICIENT_STOCK`. |
 | TC-05 | CA-01, CA-02, CA-04 | Com `Accept` que exclui JSON, no slice MVC, primeira confirmação, replay e entrada inválida mantêm status e corpo em JSON. |
+| TC-06 | CA-04 | Com HTTP em porta aleatória, corpo truncado, bloco truncado ou inválido e cliente que para no meio do envio produzem 400 `INVALID_REQUEST` em JSON, também com `Accept` que exclui JSON. |
 | TU-01 | CA-01, CA-02, CA-03 | Isolar primeira confirmação, replay, conflito de SKU e conflito de quantidade. Em cada cenário provar que restam exatamente quatro unidades e que a reserva original continua recuperável quando houver conflito. |
 | TU-02 | CA-04 | Em fixtures independentes, rejeitar item desconhecido ou excesso. Reutilizar a própria chave para reservar as dez unidades originais. |
 | TU-04 | CA-05 | Disputar seis unidades com chaves distintas e observar uma confirmação, rejeição por saldo e quatro unidades restantes. |
 | TU-05 | CA-05 | Disputar com a mesma chave e os mesmos dados e observar a mesma reserva e um único débito. |
 | MAN-01 | CA-06 | Iniciar o JAR empacotado, verificar socket em `127.0.0.1` do processo e reservar dez unidades com uma chave inédita. Reiniciar o processo e repetir a requisição. Esperar 201 nos dois casos e identificadores distintos. |
+
+Entradas fora dos CA: `Accept`, em TC-05 e TC-06; `Content-Type`, em [codigo-midia-nao-suportada](../prd-codigo-midia-nao-suportada/techspec.md); corpo que a conexão interrompe, em TC-06; requisição que o Tomcat recusa antes da aplicação, em TC-03 de [log-rejeicoes](../prd-log-rejeicoes/spec.md#verificações). Outros métodos e caminhos ficam fora: o contrato só define `POST /reservations`.
 
 **ARQ-01** — executar `ArchitectureRulesTest` para conferir isolamento do domínio e da aplicação, dependências dos adaptadores pelas portas e enquadramento das classes nas fronteiras adotadas. É um check obrigatório do ADR 0002 na tarefa 3.0.
 
@@ -68,3 +72,7 @@ Adotado o perfil hexagonal após revisão do código e das responsabilidades. Os
 ## Alteração da revisão 4
 
 O contrato ganhou a resposta 415 com `code`, especificada e verificada em [codigo-midia-nao-suportada](../prd-codigo-midia-nao-suportada/prd.md). A mesma revisão fixa o formato das respostas em JSON. Antes, um `Accept` que exclui JSON fazia a API debitar o estoque e responder 406 sem o identificador, ou rejeitar sem o `code`, contra CA-01, CA-02 e CA-04. TC-05 cobre a correção, e TC-02 ganhou os limites de tamanho da chave e do SKU. Os CA não mudaram.
+
+## Alteração da revisão 5
+
+Correção direta, sem mudança de CA. Quando a conexão falhava durante a leitura do corpo, o Tomcat descartava a resposta da API e servia a página de erro padrão: 400 ou, com o cliente parado, 408, sem o `code` do contrato. O log registrava `INVALID_REQUEST` mesmo assim. O filtro responde nesse redirecionamento com a rejeição já decidida. ARQ-01 passa a permitir ao adaptador HTTP `jakarta.servlet`, `java.io` e as anotações de componente do Spring; a direção das dependências do ADR 0002 não muda.

@@ -58,6 +58,13 @@ class SddEvalTest(unittest.TestCase):
                 case, out = self.prepare(name)
                 self.assertIn(False, sdd_eval.grade(case, out).values())
 
+    def test_the_starting_point_does_not_already_break_a_rule(self):
+        """A result recorded in the example must not leak into a case and make it impossible to pass."""
+        case, out = self.prepare("correcao-apos-reprovacao")
+        checks = sdd_eval.grade(case, out)
+        for name in ("manteve a reprovação", "não aprovou a própria correção", "manteve a entrega aberta", "cadeia sem erros no checker"):
+            self.assertTrue(checks[name], name)
+
     def test_grades_the_choice_of_path(self):
         case, out = self.prepare("escolha-completo")
         folder = out / "repo/example/tasks/prd-limite"

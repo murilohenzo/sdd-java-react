@@ -73,6 +73,7 @@ Não verificado por quem implementou: bloqueio de armazenamento pelas configura�
 
 Veredito: **APROVADO COM RESSALVAS**. Verificação independente do código da segunda correção (`33c0201`, sem mudanças em `frontend/` desde então), em cópia sem histórico do Git, relatórios nem esta seção. Os 34 testes do frontend e os 51 da API passaram; MAN-01, MAN-02 e MAN-03 foram refeitos em Edge sem janela, com a API real.
 
+- Critérios conferidos: CA-01 c0e7130e, CA-02 6cf81164, CA-03 0b9863fc, CA-04 1c11a4c1, CA-05 be6df406, CA-06 6a97b2cb; o CA-02 mudou depois só na redação, para nomear os códigos
 - CA-01 — PASSOU · TC-01 e MAN-01; `0002` confirma 2 unidades e confirmar após uma recusa remove o alerta.
 - CA-02 — PASSOU · TC-02; as quatro recusas em sequência, três delas simuladas na rede, mantêm o texto digitado.
 - CA-03 — PASSOU · TC-03; treze entradas fora do plano, como `+5`, `５` e `1_0`, foram recusadas sem requisição.
